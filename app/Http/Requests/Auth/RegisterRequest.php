@@ -1,0 +1,40 @@
+<?php
+
+namespace App\Http\Requests\Auth;
+
+use App\Http\Requests\Concerns\NormalizesEmail;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rules\Password;
+
+class RegisterRequest extends FormRequest
+{
+    use NormalizesEmail;
+
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    public function rules(): array
+    {
+        return [
+            'name' => ['required', 'string', 'max:200'],
+            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
+            'password' => ['required', 'confirmed', Password::defaults()],
+            'device_name' => ['sometimes', 'string', 'max:100'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            ...$this->emailMessages(),
+            'name.required' => 'Enter your full name.',
+            'name.max' => 'The name is too long (200 characters at most).',
+            'email.unique' => 'An account with this email already exists. Sign in instead.',
+            'password.required' => 'Choose a password.',
+            'password.confirmed' => 'The two passwords do not match.',
+            'password.min' => 'Use at least :min characters for your password.',
+        ];
+    }
+}

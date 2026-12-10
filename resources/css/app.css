@@ -1,0 +1,211 @@
+@import "tailwindcss" source(none);
+@source "../js";
+@source "../views";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Theme ported verbatim from the original EHR-BD design system (oklch colours). */
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: calc(var(--radius) + 16px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-primary-deep: var(--primary-deep);
+  --color-primary-soft: var(--primary-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  /* Plus Jakarta Sans has no Bangla glyphs; Bangla text falls through to Hind Siliguri, which shapes conjuncts (কৃ, ক্ষ, ন্ত্র) correctly. */
+  --font-sans: "Plus Jakarta Sans", "Hind Siliguri", ui-sans-serif, system-ui, sans-serif;
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ring-offset-background: var(--background);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+:root {
+  --radius: 0.875rem;
+  --background: oklch(0.985 0.003 17);
+  --foreground: oklch(0.2 0.01 20);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.2 0.01 20);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.2 0.01 20);
+  --primary: oklch(0.58 0.22 22);
+  --primary-deep: oklch(0.48 0.2 20);
+  --primary-foreground: oklch(0.99 0 0);
+  --primary-soft: oklch(0.95 0.03 17);
+  --secondary: oklch(0.96 0.004 20);
+  --secondary-foreground: oklch(0.25 0.01 20);
+  --muted: oklch(0.955 0.004 20);
+  --muted-foreground: oklch(0.52 0.012 20);
+  --accent: oklch(0.95 0.03 17);
+  --accent-foreground: oklch(0.48 0.2 20);
+  --destructive: oklch(0.577 0.245 27.325);
+  --destructive-foreground: oklch(0.99 0 0);
+  --success: oklch(0.55 0.15 150);
+  --success-soft: oklch(0.95 0.05 150);
+  --info: oklch(0.55 0.17 255);
+  --info-soft: oklch(0.95 0.03 250);
+  --warning: oklch(0.55 0.02 260);
+  --warning-soft: oklch(0.93 0.005 260);
+  --border: oklch(0.925 0.005 20);
+  --input: oklch(0.925 0.005 20);
+  --ring: oklch(0.58 0.22 22);
+  --gradient-primary: linear-gradient(135deg, var(--primary-deep), var(--primary));
+  --shadow-soft: 0 10px 30px -12px color-mix(in oklab, var(--foreground) 15%, transparent);
+  --shadow-primary: 0 14px 30px -12px color-mix(in oklab, var(--primary) 55%, transparent);
+  --chart-1: oklch(0.646 0.222 41.116);
+  --chart-2: oklch(0.6 0.118 184.704);
+  --chart-3: oklch(0.398 0.07 227.392);
+  --chart-4: oklch(0.828 0.189 84.429);
+  --chart-5: oklch(0.769 0.188 70.08);
+  --sidebar: oklch(1 0 0);
+  --sidebar-foreground: oklch(0.2 0.01 20);
+  --sidebar-primary: oklch(0.58 0.22 22);
+  --sidebar-primary-foreground: oklch(0.99 0 0);
+  --sidebar-accent: oklch(0.95 0.03 17);
+  --sidebar-accent-foreground: oklch(0.48 0.2 20);
+  --sidebar-border: oklch(0.925 0.005 20);
+  --sidebar-ring: oklch(0.58 0.22 22);
+}
+
+.dark {
+  --background: oklch(0.129 0.042 264.695);
+  --foreground: oklch(0.984 0.003 247.858);
+  --card: oklch(0.208 0.042 265.755);
+  --card-foreground: oklch(0.984 0.003 247.858);
+  --popover: oklch(0.208 0.042 265.755);
+  --popover-foreground: oklch(0.984 0.003 247.858);
+  --primary: oklch(0.929 0.013 255.508);
+  --primary-foreground: oklch(0.208 0.042 265.755);
+  --secondary: oklch(0.279 0.041 260.031);
+  --secondary-foreground: oklch(0.984 0.003 247.858);
+  --muted: oklch(0.279 0.041 260.031);
+  --muted-foreground: oklch(0.704 0.04 256.788);
+  --accent: oklch(0.279 0.041 260.031);
+  --accent-foreground: oklch(0.984 0.003 247.858);
+  --destructive: oklch(0.704 0.191 22.216);
+  --destructive-foreground: oklch(0.984 0.003 247.858);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.551 0.027 264.364);
+  --chart-1: oklch(0.488 0.243 264.376);
+  --chart-2: oklch(0.696 0.17 162.48);
+  --chart-3: oklch(0.769 0.188 70.08);
+  --chart-4: oklch(0.627 0.265 303.9);
+  --chart-5: oklch(0.645 0.246 16.439);
+  --sidebar: oklch(0.208 0.042 265.755);
+  --sidebar-foreground: oklch(0.984 0.003 247.858);
+  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
+  --sidebar-accent: oklch(0.279 0.041 260.031);
+  --sidebar-accent-foreground: oklch(0.984 0.003 247.858);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.551 0.027 264.364);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+  }
+}
+
+@utility bg-gradient-primary { background-image: var(--gradient-primary); }
+@utility shadow-soft { box-shadow: var(--shadow-soft); }
+@utility shadow-primary { box-shadow: var(--shadow-primary); }
+
+/* Printing a prescription pass prints only the pass. */
+@media print {
+  body:has(#print-area) > *:not(#print-area) { display: none !important; }
+  #print-area { position: static; inset: auto; }
+}
+
+/* Calendar (react-day-picker) themed with the app's colours. */
+.ehr-calendar {
+  --rdp-accent-color: var(--primary);
+  --rdp-accent-background-color: var(--primary-soft);
+  --rdp-day-height: 36px;
+  --rdp-day-width: 36px;
+  --rdp-day_button-height: 34px;
+  --rdp-day_button-width: 34px;
+  --rdp-day_button-border-radius: 0.5rem;
+  --rdp-months-gap: 1.5rem;
+  --rdp-nav-height: 2.25rem;
+  --rdp-nav_button-height: 2rem;
+  --rdp-nav_button-width: 2rem;
+  --rdp-today-color: var(--primary);
+  font-size: 0.875rem;
+}
+.ehr-calendar .rdp-caption_label { font-weight: 600; font-size: 0.9rem; }
+.ehr-calendar .rdp-weekday { font-size: 0.75rem; font-weight: 600; color: var(--muted-foreground); opacity: 1; }
+.ehr-calendar .rdp-today:not(.rdp-selected) .rdp-day_button { font-weight: 700; }
+.ehr-calendar .rdp-day_button:hover:not([disabled]) { background: var(--muted); }
+.ehr-calendar .rdp-selected .rdp-day_button { font-weight: 600; }
+.ehr-calendar .rdp-chevron { fill: var(--muted-foreground); }
+.ehr-calendar .rdp-months { flex-wrap: nowrap; }
+
+/* Consistent, theme-coloured keyboard focus ring. */
+@layer base {
+  :focus-visible { outline: 2px solid color-mix(in oklab, var(--ring) 60%, transparent); outline-offset: 2px; }
+}
+/* A single chosen day is filled, matching chosen time slots (range middles keep the soft tint). */
+.ehr-calendar .rdp-selected:not(.rdp-range_middle) .rdp-day_button {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border-color: var(--primary);
+}
+
+/*
+ * Sign-in fields: browser autofill paints its own (yellow/blue) box inside the field. Keep the
+ * field's own colours so a saved email looks like a typed one.
+ */
+.auth-input:-webkit-autofill,
+.auth-input:-webkit-autofill:hover,
+.auth-input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--foreground);
+  -webkit-box-shadow: 0 0 0 1000px var(--card) inset;
+  caret-color: var(--foreground);
+  transition: background-color 9999s ease-out 0s;
+}

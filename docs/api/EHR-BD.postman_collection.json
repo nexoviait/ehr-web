@@ -1,0 +1,3687 @@
+{
+    "info": {
+        "name": "EHR-BD API",
+        "description": "Electronic health records for patients, doctors, pharmacy, laboratory and administration.\n\n**Signing in.** Mobile and other API clients call `POST /auth/token` (or `POST /auth/register` with a\n`device_name`) and send `Authorization: Bearer <token>` on every request. Tokens expire after 30 days.\nThe web app uses the session cookie instead (`POST /auth/login` after `GET /sanctum/csrf-cookie`).\n\n**Errors** are always JSON: `{ \"message\": \"...\", \"errors\": { \"field\": [\"...\"] } }` with the usual HTTP\ncodes (401 not signed in, 403 not allowed, 404 not found, 409 conflict, 422 invalid, 429 too many).\n\n**Lists** are paginated: `?page=` and `?per_page=`, with `meta.total`, `meta.last_page` in the response.\nDates are `YYYY-MM-DD` (clinic calendar days); instants are ISO 8601 UTC. Money is a decimal string in taka.\n\nThe full guide with flows and examples is in `docs/api/README.md`.\n\nHow to use:\n1. Import this collection and the environment file, then pick the environment (top right).\n2. Set `email` and `password` in the environment to an account (see the demo accounts in the README).\n3. Run **Authentication → Sign in and get a bearer token**. The token is saved automatically.\n4. Every other request now sends it. Fill in IDs (e.g. `:patient`) from earlier responses.\n5. To check everything at once: right-click the collection → Run collection.\n   Do full runs against a TEST database: the collection also creates, changes and deletes data.",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+        "version": "1.0.0"
+    },
+    "auth": {
+        "type": "bearer",
+        "bearer": [
+            {
+                "key": "token",
+                "value": "{{token}}",
+                "type": "string"
+            }
+        ]
+    },
+    "event": [
+        {
+            "listen": "test",
+            "script": {
+                "type": "text/javascript",
+                "exec": [
+                    "pm.test('Answers with JSON', () => pm.response.to.have.header('Content-Type'));",
+                    "pm.test('No server error', () => pm.expect(pm.response.code).to.be.below(500));"
+                ]
+            }
+        }
+    ],
+    "variable": [
+        {
+            "key": "base_url",
+            "value": "https://ehr.bestdiagnostic.com.bd/api/v1"
+        }
+    ],
+    "item": [
+        {
+            "name": "Authentication",
+            "item": [
+                {
+                    "name": "Email a password reset link",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/auth/forgot-password",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "auth",
+                                "forgot-password"
+                            ]
+                        },
+                        "description": "Email a password reset link\n\nAlways answers the same way, so it can't be used to find out which addresses have accounts.\n\nNo sign-in needed.",
+                        "auth": {
+                            "type": "noauth"
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"email\": \"{{email}}\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "Sign in with a session cookie (the web app only)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/auth/login",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "auth",
+                                "login"
+                            ]
+                        },
+                        "description": "Sign in with a session cookie (the web app only)\n\nCall `GET /sanctum/csrf-cookie` first. Mobile and other clients use `POST /auth/token`.\n\nNo sign-in needed.",
+                        "auth": {
+                            "type": "noauth"
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"email\": \"{{email}}\",\n    \"password\": \"{{password}}\",\n    \"remember\": false\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "Sign out: end the session, or revoke the bearer token used for this request",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/auth/logout",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "auth",
+                                "logout"
+                            ]
+                        },
+                        "description": "Sign out: end the session, or revoke the bearer token used for this request\n\n\n\nNeeds a bearer token."
+                    }
+                },
+                {
+                    "name": "Change the signed-in account's password; other devices are signed out",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/auth/password",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "auth",
+                                "password"
+                            ]
+                        },
+                        "description": "Change the signed-in account's password; other devices are signed out\n\n\n\nNeeds a bearer token.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"current_password\": \"{{password}}\",\n    \"password\": \"{{password}}\",\n    \"password_confirmation\": \"{{password}}\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "Create a patient account",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/auth/register",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "auth",
+                                "register"
+                            ]
+                        },
+                        "description": "Create a patient account\n\nBrowser clients are signed into the session; mobile clients pass `device_name` and receive a\nbearer token instead. Staff accounts are created by an administrator.\n\nNo sign-in needed.",
+                        "auth": {
+                            "type": "noauth"
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"name\": \"Karim Mia\",\n    \"email\": \"{{email}}\",\n    \"password\": \"{{password}}\",\n    \"device_name\": \"Postman\",\n    \"password_confirmation\": \"{{password}}\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const body = pm.response.json();",
+                                    "if (body.token) {",
+                                    "    pm.environment.set('token', body.token);",
+                                    "    pm.collectionVariables.set('token', body.token);",
+                                    "    console.log('Signed in as ' + (body.data && body.data.email) + ' (' + (body.data && body.data.roles) + ')');",
+                                    "}",
+                                    "pm.test('Signed in and received a token', () => pm.expect(body.token).to.be.a('string'));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Set a new password using the token from the reset email",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/auth/reset-password",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "auth",
+                                "reset-password"
+                            ]
+                        },
+                        "description": "Set a new password using the token from the reset email\n\n\n\nNo sign-in needed.",
+                        "auth": {
+                            "type": "noauth"
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"token\": \"\",\n    \"email\": \"{{email}}\",\n    \"password\": \"{{password}}\",\n    \"password_confirmation\": \"{{password}}\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "Sign in and get a bearer token (mobile and other API clients)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/auth/token",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "auth",
+                                "token"
+                            ]
+                        },
+                        "description": "Sign in and get a bearer token (mobile and other API clients)\n\nTokens expire after 30 days. Send them as `Authorization: Bearer <token>`.\n\nNo sign-in needed.",
+                        "auth": {
+                            "type": "noauth"
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"email\": \"{{email}}\",\n    \"password\": \"{{password}}\",\n    \"remember\": false,\n    \"device_name\": \"Postman\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const body = pm.response.json();",
+                                    "if (body.token) {",
+                                    "    pm.environment.set('token', body.token);",
+                                    "    pm.collectionVariables.set('token', body.token);",
+                                    "    console.log('Signed in as ' + (body.data && body.data.email) + ' (' + (body.data && body.data.roles) + ')');",
+                                    "}",
+                                    "pm.test('Signed in and received a token', () => pm.expect(body.token).to.be.a('string'));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "The signed-in account: roles, home portal and profile",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/me",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "me"
+                            ]
+                        },
+                        "description": "The signed-in account: roles, home portal and profile\n\n\n\nNeeds a bearer token."
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Account",
+            "item": [
+                {
+                    "name": "PUT /doctors/{doctor}/profile — an administrator (or the doctor) edits it",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/doctors/:doctor/profile",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "doctors",
+                                ":doctor",
+                                "profile"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "doctor",
+                                    "value": "",
+                                    "description": "The doctor ID"
+                                }
+                            ]
+                        },
+                        "description": "PUT /doctors/{doctor}/profile — an administrator (or the doctor) edits it\n\n\n\nNeeds a bearer token."
+                    }
+                },
+                {
+                    "name": "The caller's notifications, newest first; ?unread=1 for unread only. meta.unread is the badge count",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/notifications",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "notifications"
+                            ],
+                            "query": [
+                                {
+                                    "key": "unread",
+                                    "value": "",
+                                    "description": "",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "per_page",
+                                    "value": "1",
+                                    "description": "min 1. max 50",
+                                    "disabled": true
+                                }
+                            ]
+                        },
+                        "description": "The caller's notifications, newest first; ?unread=1 for unread only. meta.unread is the badge count\n\n\n\nNeeds a bearer token."
+                    }
+                },
+                {
+                    "name": "Mark every notification as read",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/notifications/read-all",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "notifications",
+                                "read-all"
+                            ]
+                        },
+                        "description": "Mark every notification as read\n\n\n\nNeeds a bearer token."
+                    }
+                },
+                {
+                    "name": "Mark one notification as read",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/notifications/:id/read",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "notifications",
+                                ":id",
+                                "read"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "id",
+                                    "value": "",
+                                    "description": "The id ID"
+                                }
+                            ]
+                        },
+                        "description": "Mark one notification as read\n\n\n\nNeeds a bearer token."
+                    }
+                },
+                {
+                    "name": "The caller's own profile",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/profile",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "profile"
+                            ]
+                        },
+                        "description": "The caller's own profile\n\n\n\nNeeds a bearer token."
+                    }
+                },
+                {
+                    "name": "Update the caller's own personal, medical and emergency-contact details",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/profile",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "profile"
+                            ]
+                        },
+                        "description": "Update the caller's own personal, medical and emergency-contact details\n\n\n\nNeeds a bearer token.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"full_name\": \"\",\n    \"phone\": \"+8801711000000\",\n    \"date_of_birth\": \"2026-12-06\",\n    \"blood_group\": \"\",\n    \"allergies\": \"\",\n    \"gender\": \"\",\n    \"address\": \"\",\n    \"nid_number\": \"\",\n    \"emergency_contact_name\": \"\",\n    \"emergency_contact_phone\": \"\",\n    \"height_cm\": 0,\n    \"weight_kg\": 0,\n    \"occupation\": \"\",\n    \"marital_status\": \"\",\n    \"chronic_conditions\": \"\",\n    \"current_medications\": \"\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "Remove the profile photo",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/profile/avatar",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "profile",
+                                "avatar"
+                            ]
+                        },
+                        "description": "Remove the profile photo\n\n\n\nNeeds a bearer token."
+                    }
+                },
+                {
+                    "name": "Upload a profile photo (JPG/PNG/WebP, 5 MB); it is cropped to a square",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/profile/avatar",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "profile",
+                                "avatar"
+                            ]
+                        },
+                        "description": "Upload a profile photo (JPG/PNG/WebP, 5 MB); it is cropped to a square\n\n\n\nNeeds a bearer token.",
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "avatar",
+                                    "type": "file",
+                                    "src": [],
+                                    "description": "Maximum file size: 5120 kilobytes"
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "PUT /profile/doctor — the signed-in doctor edits their own profile",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/profile/doctor",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "profile",
+                                "doctor"
+                            ]
+                        },
+                        "description": "PUT /profile/doctor — the signed-in doctor edits their own profile\n\n\n\nNeeds a bearer token."
+                    }
+                },
+                {
+                    "name": "Own applications, or every application for administrators",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/staff-requests",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "staff-requests"
+                            ],
+                            "query": [
+                                {
+                                    "key": "status",
+                                    "value": "pending",
+                                    "description": "One of: 'pending', 'approved', 'rejected'",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "role",
+                                    "value": "doctor",
+                                    "description": "One of: 'doctor', 'pharmacy', 'lab'",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "search",
+                                    "value": "",
+                                    "description": "max length 100",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "per_page",
+                                    "value": "1",
+                                    "description": "min 1. max 100",
+                                    "disabled": true
+                                }
+                            ]
+                        },
+                        "description": "Own applications, or every application for administrators\n\n\n\nNeeds a bearer token."
+                    }
+                },
+                {
+                    "name": "Apply for a staff role (doctor, pharmacist or lab technician) with credentials",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/staff-requests",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "staff-requests"
+                            ]
+                        },
+                        "description": "Apply for a staff role (doctor, pharmacist or lab technician) with credentials\n\n\n\nNeeds a bearer token.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"role\": \"doctor\",\n    \"credentials\": \"\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "A profile photo (staff: anyone signed in; patients: themselves, their doctors, admins)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/users/:user/avatar",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "users",
+                                ":user",
+                                "avatar"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "user",
+                                    "value": "",
+                                    "description": "The user ID"
+                                }
+                            ]
+                        },
+                        "description": "A profile photo (staff: anyone signed in; patients: themselves, their doctors, admins)\n\n\n\nNeeds a bearer token."
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Site and reference data",
+            "item": [
+                {
+                    "name": "Body parts (organs and bones) records and reports can be tagged with",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/body-parts",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "body-parts"
+                            ]
+                        },
+                        "description": "Body parts (organs and bones) records and reports can be tagged with\n\n\n\nNeeds a bearer token."
+                    }
+                },
+                {
+                    "name": "Clinical departments with the number of doctors in each",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/departments",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "departments"
+                            ]
+                        },
+                        "description": "Clinical departments with the number of doctors in each\n\n\n\nNeeds a bearer token."
+                    }
+                },
+                {
+                    "name": "Search the Bangladesh drug database by brand or generic name (clinical staff)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/drug-products",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "drug-products"
+                            ],
+                            "query": [
+                                {
+                                    "key": "search",
+                                    "value": "",
+                                    "description": "Required. min length 2. max length 100",
+                                    "disabled": false
+                                },
+                                {
+                                    "key": "limit",
+                                    "value": "1",
+                                    "description": "min 1. max 50",
+                                    "disabled": true
+                                }
+                            ]
+                        },
+                        "description": "Search the Bangladesh drug database by brand or generic name (clinical staff)\n\n\n\nNeeds a bearer token."
+                    }
+                },
+                {
+                    "name": "Service health check",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/health",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "health"
+                            ]
+                        },
+                        "description": "Service health check\n\n\n\nNo sign-in needed.",
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    }
+                },
+                {
+                    "name": "Public branding and page text (name, logo, help desk, sign-in text). No sign-in needed",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/site",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "site"
+                            ]
+                        },
+                        "description": "Public branding and page text (name, logo, help desk, sign-in text). No sign-in needed\n\n\n\nNo sign-in needed.",
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    }
+                },
+                {
+                    "name": "The uploaded logo or favicon image. No sign-in needed",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/site/:kind",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "site",
+                                ":kind"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "kind",
+                                    "value": "",
+                                    "description": "The kind ID"
+                                }
+                            ]
+                        },
+                        "description": "The uploaded logo or favicon image. No sign-in needed\n\n\n\nNo sign-in needed.",
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Doctors",
+            "item": [
+                {
+                    "name": "Doctors with their professional details, for booking. Filters: ?department=<id>, ?search= (name, specialty, qualifications, workplace or department)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/directory/doctors",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "directory",
+                                "doctors"
+                            ],
+                            "query": [
+                                {
+                                    "key": "department",
+                                    "value": "",
+                                    "description": "",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "search",
+                                    "value": "",
+                                    "description": "max length 100",
+                                    "disabled": true
+                                }
+                            ]
+                        },
+                        "description": "Doctors with their professional details, for booking. Filters: ?department=<id>, ?search= (name, specialty, qualifications, workplace or department)\n\n\n\nNeeds a bearer token."
+                    }
+                },
+                {
+                    "name": "The doctor's slots for one clinic date, each marked available or not",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/directory/doctors/:doctor/availability",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "directory",
+                                "doctors",
+                                ":doctor",
+                                "availability"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "doctor",
+                                    "value": "",
+                                    "description": "The doctor ID"
+                                }
+                            ],
+                            "query": [
+                                {
+                                    "key": "date",
+                                    "value": "2026-12-06",
+                                    "description": "Required.",
+                                    "disabled": false
+                                }
+                            ]
+                        },
+                        "description": "The doctor's slots for one clinic date, each marked available or not\n\n\n\nNeeds a bearer token."
+                    }
+                },
+                {
+                    "name": "Working weekdays and upcoming time off, so calendars can disable closed days",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/directory/doctors/:doctor/schedule",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "directory",
+                                "doctors",
+                                ":doctor",
+                                "schedule"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "doctor",
+                                    "value": "",
+                                    "description": "The doctor ID"
+                                }
+                            ]
+                        },
+                        "description": "Working weekdays and upcoming time off, so calendars can disable closed days\n\n\n\nNeeds a bearer token."
+                    }
+                },
+                {
+                    "name": "The signed-in doctor's own practice (an administrator who also practises sees theirs)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/doctor/overview",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "doctor",
+                                "overview"
+                            ]
+                        },
+                        "description": "The signed-in doctor's own practice (an administrator who also practises sees theirs)\n\n\n\nNeeds a bearer token."
+                    }
+                },
+                {
+                    "name": "A doctor's weekly consultation hours (the doctor or an admin)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/doctors/:doctor/schedule",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "doctors",
+                                ":doctor",
+                                "schedule"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "doctor",
+                                    "value": "",
+                                    "description": "The doctor ID"
+                                }
+                            ]
+                        },
+                        "description": "A doctor's weekly consultation hours (the doctor or an admin)\n\n\n\nNeeds a bearer token."
+                    }
+                },
+                {
+                    "name": "Replace a doctor's weekly consultation hours and slot length",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/doctors/:doctor/schedule",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "doctors",
+                                ":doctor",
+                                "schedule"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "doctor",
+                                    "value": "",
+                                    "description": "The doctor ID"
+                                }
+                            ]
+                        },
+                        "description": "Replace a doctor's weekly consultation hours and slot length\n\n\n\nNeeds a bearer token.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"slot_minutes\": \"10\",\n    \"days\": [\n        {\n            \"weekday\": 0,\n            \"start\": \"\",\n            \"end\": \"\",\n            \"break_start\": \"\",\n            \"break_end\": \"\"\n        }\n    ]\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "A doctor's upcoming leave",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/doctors/:doctor/time-off",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "doctors",
+                                ":doctor",
+                                "time-off"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "doctor",
+                                    "value": "",
+                                    "description": "The doctor ID"
+                                }
+                            ]
+                        },
+                        "description": "A doctor's upcoming leave\n\n\n\nNeeds a bearer token."
+                    }
+                },
+                {
+                    "name": "Add leave; those days can't be booked",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/doctors/:doctor/time-off",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "doctors",
+                                ":doctor",
+                                "time-off"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "doctor",
+                                    "value": "",
+                                    "description": "The doctor ID"
+                                }
+                            ]
+                        },
+                        "description": "Add leave; those days can't be booked\n\n\n\nNeeds a bearer token.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"starts_on\": \"2026-12-06\",\n    \"ends_on\": \"2026-12-06\",\n    \"reason\": \"Fever and cough for 3 days\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "Remove a period of leave",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/doctors/:doctor/time-off/:timeOff",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "doctors",
+                                ":doctor",
+                                "time-off",
+                                ":timeOff"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "doctor",
+                                    "value": "",
+                                    "description": "The doctor ID"
+                                },
+                                {
+                                    "key": "timeOff",
+                                    "value": "",
+                                    "description": "The time off ID"
+                                }
+                            ]
+                        },
+                        "description": "Remove a period of leave\n\n\n\nNeeds a bearer token."
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Appointments",
+            "item": [
+                {
+                    "name": "List the caller's appointments (patients: their bookings; doctors: their clinic)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/appointments",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "appointments"
+                            ],
+                            "query": [
+                                {
+                                    "key": "status[]",
+                                    "value": "",
+                                    "description": "",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "as",
+                                    "value": "doctor",
+                                    "description": "Narrow to one side of the visit, e.g. a doctor who is also an administrator. One of: 'doctor', 'patient'",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "when",
+                                    "value": "upcoming",
+                                    "description": "upcoming: not yet started, soonest first. past: already happened, most recent first. One of: 'upcoming', 'past'",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "per_page",
+                                    "value": "1",
+                                    "description": "min 1. max 100",
+                                    "disabled": true
+                                }
+                            ]
+                        },
+                        "description": "List the caller's appointments (patients: their bookings; doctors: their clinic)\n\n\n\nNeeds a bearer token."
+                    }
+                },
+                {
+                    "name": "Book an appointment in one of the doctor's free slots (patients only)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/appointments",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "appointments"
+                            ]
+                        },
+                        "description": "Book an appointment in one of the doctor's free slots (patients only)\n\n\n\nNeeds a bearer token.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"doctor_id\": \"\",\n    \"scheduled_at\": \"2026-12-07T04:00:00+00:00\",\n    \"reason\": \"Fever and cough for 3 days\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "One appointment the caller takes part in",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/appointments/:appointment",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "appointments",
+                                ":appointment"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "appointment",
+                                    "value": "",
+                                    "description": "The appointment ID"
+                                }
+                            ]
+                        },
+                        "description": "One appointment the caller takes part in\n\n\n\nNeeds a bearer token."
+                    }
+                },
+                {
+                    "name": "Confirm, complete or cancel an appointment (patients may only cancel)",
+                    "request": {
+                        "method": "PATCH",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/appointments/:appointment/status",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "appointments",
+                                ":appointment",
+                                "status"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "appointment",
+                                    "value": "",
+                                    "description": "The appointment ID"
+                                }
+                            ]
+                        },
+                        "description": "Confirm, complete or cancel an appointment (patients may only cancel)\n\n\n\nNeeds a bearer token.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"status\": \"confirmed\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Patients and records",
+            "item": [
+                {
+                    "name": "A doctor's care panel, or every patient for administrators",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/patients",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "patients"
+                            ],
+                            "query": [
+                                {
+                                    "key": "search",
+                                    "value": "",
+                                    "description": "max length 100",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "per_page",
+                                    "value": "1",
+                                    "description": "min 1. max 100",
+                                    "disabled": true
+                                }
+                            ]
+                        },
+                        "description": "A doctor's care panel, or every patient for administrators\n\n\n\nNeeds a bearer token."
+                    }
+                },
+                {
+                    "name": "Patient 360°: profile, history, prescriptions, vaccinations and visits",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/patients/:patient",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "patients",
+                                ":patient"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "patient",
+                                    "value": "",
+                                    "description": "The patient ID"
+                                }
+                            ]
+                        },
+                        "description": "Patient 360°: profile, history, prescriptions, vaccinations and visits\n\n\n\nNeeds a bearer token."
+                    }
+                },
+                {
+                    "name": "A patient's clinical notes (anyone who may see the patient)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/patients/:patient/records",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "patients",
+                                ":patient",
+                                "records"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "patient",
+                                    "value": "",
+                                    "description": "The patient ID"
+                                }
+                            ]
+                        },
+                        "description": "A patient's clinical notes (anyone who may see the patient)\n\n\n\nNeeds a bearer token."
+                    }
+                },
+                {
+                    "name": "Add a clinical note or diagnosis (the patient's doctor)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/patients/:patient/records",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "patients",
+                                ":patient",
+                                "records"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "patient",
+                                    "value": "",
+                                    "description": "The patient ID"
+                                }
+                            ]
+                        },
+                        "description": "Add a clinical note or diagnosis (the patient's doctor)\n\n\n\nNeeds a bearer token.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"title\": \"\",\n    \"kind\": \"Clinical note\",\n    \"body_part\": \"\",\n    \"content\": \"\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "A patient's test reports with structured results",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/patients/:patient/test-reports",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "patients",
+                                ":patient",
+                                "test-reports"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "patient",
+                                    "value": "",
+                                    "description": "The patient ID"
+                                }
+                            ]
+                        },
+                        "description": "A patient's test reports with structured results\n\n\n\nNeeds a bearer token."
+                    }
+                },
+                {
+                    "name": "Add a test report: a results table, typed findings and/or a file (PDF/JPG/PNG, 10 MB)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/patients/:patient/test-reports",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "patients",
+                                ":patient",
+                                "test-reports"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "patient",
+                                    "value": "",
+                                    "description": "The patient ID"
+                                }
+                            ]
+                        },
+                        "description": "Add a test report: a results table, typed findings and/or a file (PDF/JPG/PNG, 10 MB)\n\n\n\nNeeds a bearer token.",
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "test_name",
+                                    "type": "text",
+                                    "value": "Complete Blood Count",
+                                    "description": "max length 200",
+                                    "disabled": false
+                                },
+                                {
+                                    "key": "reported_on",
+                                    "type": "text",
+                                    "value": "2026-12-06",
+                                    "description": "",
+                                    "disabled": false
+                                },
+                                {
+                                    "key": "specimen",
+                                    "type": "text",
+                                    "value": "",
+                                    "description": "max length 100",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "referred_by",
+                                    "type": "text",
+                                    "value": "",
+                                    "description": "",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "body_part",
+                                    "type": "text",
+                                    "value": "",
+                                    "description": "",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "file",
+                                    "type": "file",
+                                    "src": [],
+                                    "description": "mimes checks the file's real content, so a renamed file is rejected"
+                                },
+                                {
+                                    "key": "result_text",
+                                    "type": "text",
+                                    "value": "",
+                                    "description": "max length 20000",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "results",
+                                    "type": "text",
+                                    "value": "[{\"parameter\":\"\",\"value\":\"\",\"unit\":\"\",\"reference_range\":\"\"}]",
+                                    "description": "max items 60",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "notes",
+                                    "type": "text",
+                                    "value": "",
+                                    "description": "max length 2000",
+                                    "disabled": true
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "A patient's vaccinations, with dose, next due date and who recorded it",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/patients/:patient/vaccinations",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "patients",
+                                ":patient",
+                                "vaccinations"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "patient",
+                                    "value": "",
+                                    "description": "The patient ID"
+                                }
+                            ]
+                        },
+                        "description": "A patient's vaccinations, with dose, next due date and who recorded it\n\n\n\nNeeds a bearer token."
+                    }
+                },
+                {
+                    "name": "Record a vaccination (the patient's doctor, or the patient as self-reported)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/patients/:patient/vaccinations",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "patients",
+                                ":patient",
+                                "vaccinations"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "patient",
+                                    "value": "",
+                                    "description": "The patient ID"
+                                }
+                            ]
+                        },
+                        "description": "Record a vaccination (the patient's doctor, or the patient as self-reported)\n\n\n\nNeeds a bearer token.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"vaccine\": \"Hepatitis B\",\n    \"administered_on\": \"2026-12-06\",\n    \"dose\": \"\",\n    \"next_due_on\": \"2026-12-06\",\n    \"provider\": \"\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "Delete a vaccination (the patient for self-reported entries, or whoever recorded it)",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/patients/:patient/vaccinations/:vaccination",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "patients",
+                                ":patient",
+                                "vaccinations",
+                                ":vaccination"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "patient",
+                                    "value": "",
+                                    "description": "The patient ID"
+                                },
+                                {
+                                    "key": "vaccination",
+                                    "value": "",
+                                    "description": "The vaccination ID"
+                                }
+                            ]
+                        },
+                        "description": "Delete a vaccination (the patient for self-reported entries, or whoever recorded it)\n\n\n\nNeeds a bearer token."
+                    }
+                },
+                {
+                    "name": "Download the file attached to a test report",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/test-reports/:testReport/file",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "test-reports",
+                                ":testReport",
+                                "file"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "testReport",
+                                    "value": "",
+                                    "description": "The test report ID"
+                                }
+                            ]
+                        },
+                        "description": "Download the file attached to a test report\n\n\n\nNeeds a bearer token."
+                    }
+                },
+                {
+                    "name": "Download a test report as a PDF",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/test-reports/:testReport/pdf",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "test-reports",
+                                ":testReport",
+                                "pdf"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "testReport",
+                                    "value": "",
+                                    "description": "The test report ID"
+                                }
+                            ]
+                        },
+                        "description": "Download a test report as a PDF\n\n\n\nNeeds a bearer token."
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Prescriptions",
+            "item": [
+                {
+                    "name": "Patients see their own requests, doctors the ones addressed to them, admins all. as=doctor narrows to the caller's own queue (a doctor who is also an admin)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/prescription-renewals",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "prescription-renewals"
+                            ],
+                            "query": [
+                                {
+                                    "key": "status",
+                                    "value": "pending",
+                                    "description": "One of: 'pending', 'approved', 'declined'",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "as",
+                                    "value": "doctor",
+                                    "description": "One of: 'doctor'",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "per_page",
+                                    "value": "1",
+                                    "description": "min 1. max 100",
+                                    "disabled": true
+                                }
+                            ]
+                        },
+                        "description": "Patients see their own requests, doctors the ones addressed to them, admins all. as=doctor narrows to the caller's own queue (a doctor who is also an admin)\n\n\n\nNeeds a bearer token."
+                    }
+                },
+                {
+                    "name": "Approve a renewal: issues a new prescription (items may be changed)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/prescription-renewals/:renewal/approve",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "prescription-renewals",
+                                ":renewal",
+                                "approve"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "renewal",
+                                    "value": "",
+                                    "description": "The renewal ID"
+                                }
+                            ]
+                        },
+                        "description": "Approve a renewal: issues a new prescription (items may be changed)\n\n\n\nNeeds a bearer token.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"items\": [\n        {\n            \"medication\": \"Napa 500mg\",\n            \"dosage\": \"1+0+1\",\n            \"duration\": \"5 days\",\n            \"instructions\": \"\"\n        }\n    ],\n    \"advice\": \"\",\n    \"note\": \"\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "Decline a renewal with a reason the patient sees",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/prescription-renewals/:renewal/decline",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "prescription-renewals",
+                                ":renewal",
+                                "decline"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "renewal",
+                                    "value": "",
+                                    "description": "The renewal ID"
+                                }
+                            ]
+                        },
+                        "description": "Decline a renewal with a reason the patient sees\n\n\n\nNeeds a bearer token.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"note\": \"\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "Pharmacists and administrators see every prescription; doctors see those for their patients; patients see their own",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/prescriptions",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "prescriptions"
+                            ],
+                            "query": [
+                                {
+                                    "key": "status",
+                                    "value": "issued",
+                                    "description": "One of: 'issued', 'dispensed'",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "validity",
+                                    "value": "valid",
+                                    "description": "One of: 'valid', 'expired'",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "per_page",
+                                    "value": "1",
+                                    "description": "min 1. max 100",
+                                    "disabled": true
+                                }
+                            ]
+                        },
+                        "description": "Pharmacists and administrators see every prescription; doctors see those for their patients; patients see their own\n\n\n\nNeeds a bearer token."
+                    }
+                },
+                {
+                    "name": "Issue a prescription with one or more medicines (the patient's doctor)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/prescriptions",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "prescriptions"
+                            ]
+                        },
+                        "description": "Issue a prescription with one or more medicines (the patient's doctor)\n\n\n\nNeeds a bearer token.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"patient_id\": \"\",\n    \"diagnosis\": \"Viral fever\",\n    \"advice\": \"\",\n    \"items\": [\n        {\n            \"medication\": \"Napa 500mg\",\n            \"dosage\": \"1+0+1\",\n            \"duration\": \"5 days\",\n            \"instructions\": \"\"\n        }\n    ]\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "Dispenses by the code the patient presents. With items it also bills them (prices from stock), takes them off the shelf first-expiry-first-out and returns the bill as sale",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/prescriptions/dispense",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "prescriptions",
+                                "dispense"
+                            ]
+                        },
+                        "description": "Dispenses by the code the patient presents. With items it also bills them (prices from stock), takes them off the shelf first-expiry-first-out and returns the bill as sale\n\n\n\nNeeds a bearer token.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"code\": \"RX-7K3P9Q\",\n    \"items\": [\n        {\n            \"prescription_item_id\": \"01a2…\",\n            \"medicine_id\": \"01a3…\",\n            \"quantity\": 10\n        }\n    ],\n    \"payment_method\": \"cash\",\n    \"discount\": 0\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "Pharmacy: look up a prescription by its code, with matching stock and suggested quantities",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/prescriptions/lookup",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "prescriptions",
+                                "lookup"
+                            ],
+                            "query": [
+                                {
+                                    "key": "code",
+                                    "value": "RX-7K3P9Q",
+                                    "description": "Required. max length 20",
+                                    "disabled": false
+                                }
+                            ]
+                        },
+                        "description": "Pharmacy: look up a prescription by its code, with matching stock and suggested quantities\n\n\n\nNeeds a bearer token."
+                    }
+                },
+                {
+                    "name": "Ask the issuing doctor to renew a used or expired prescription (the patient)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/prescriptions/:prescription/renewals",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "prescriptions",
+                                ":prescription",
+                                "renewals"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "prescription",
+                                    "value": "",
+                                    "description": "The prescription ID"
+                                }
+                            ]
+                        },
+                        "description": "Ask the issuing doctor to renew a used or expired prescription (the patient)\n\n\n\nNeeds a bearer token.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"note\": \"\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Laboratory",
+            "item": [
+                {
+                    "name": "Lab dashboard: today's work, abnormal results, 7-day trend, most done tests",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/lab/overview",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "lab",
+                                "overview"
+                            ]
+                        },
+                        "description": "Lab dashboard: today's work, abnormal results, 7-day trend, most done tests\n\n\n\nNeeds a bearer token."
+                    }
+                },
+                {
+                    "name": "Find a patient for a new report by name, email or phone (no medical data)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/lab/patients",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "lab",
+                                "patients"
+                            ],
+                            "query": [
+                                {
+                                    "key": "search",
+                                    "value": "",
+                                    "description": "Required. min length 2. max length 100",
+                                    "disabled": false
+                                }
+                            ]
+                        },
+                        "description": "Find a patient for a new report by name, email or phone (no medical data)\n\n\n\nNeeds a bearer token."
+                    }
+                },
+                {
+                    "name": "Reports entered by this technician (admins see all), searchable",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/lab/test-reports",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "lab",
+                                "test-reports"
+                            ],
+                            "query": [
+                                {
+                                    "key": "search",
+                                    "value": "",
+                                    "description": "max length 100",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "per_page",
+                                    "value": "1",
+                                    "description": "min 1. max 100",
+                                    "disabled": true
+                                }
+                            ]
+                        },
+                        "description": "Reports entered by this technician (admins see all), searchable\n\n\n\nNeeds a bearer token."
+                    }
+                },
+                {
+                    "name": "Test templates with parameters, units and reference ranges",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/lab/test-templates",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "lab",
+                                "test-templates"
+                            ]
+                        },
+                        "description": "Test templates with parameters, units and reference ranges\n\n\n\nNeeds a bearer token."
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Pharmacy",
+            "item": [
+                {
+                    "name": "Search the pharmacy catalogue with stock levels; filter low, out, expiring or in stock",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/pharmacy/medicines",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "pharmacy",
+                                "medicines"
+                            ],
+                            "query": [
+                                {
+                                    "key": "search",
+                                    "value": "",
+                                    "description": "max length 100",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "stock",
+                                    "value": "low",
+                                    "description": "One of: 'low', 'out', 'expiring', 'in'",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "otc",
+                                    "value": "",
+                                    "description": "",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "include_inactive",
+                                    "value": "",
+                                    "description": "",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "per_page",
+                                    "value": "1",
+                                    "description": "min 1. max 200",
+                                    "disabled": true
+                                }
+                            ]
+                        },
+                        "description": "Search the pharmacy catalogue with stock levels; filter low, out, expiring or in stock\n\n\n\nNeeds a bearer token."
+                    }
+                },
+                {
+                    "name": "Add a medicine to the catalogue",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/pharmacy/medicines",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "pharmacy",
+                                "medicines"
+                            ]
+                        },
+                        "description": "Add a medicine to the catalogue\n\n\n\nNeeds a bearer token.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"name\": \"Karim Mia\",\n    \"generic_name\": \"\",\n    \"strength\": \"\",\n    \"form\": \"tablet\",\n    \"manufacturer\": \"\",\n    \"barcode\": \"\",\n    \"sale_price\": 0,\n    \"reorder_level\": 0,\n    \"is_otc\": false,\n    \"is_active\": false\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "The medicine with every batch still holding stock (earliest expiry first)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/pharmacy/medicines/:medicine",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "pharmacy",
+                                "medicines",
+                                ":medicine"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "medicine",
+                                    "value": "",
+                                    "description": "The medicine ID"
+                                }
+                            ]
+                        },
+                        "description": "The medicine with every batch still holding stock (earliest expiry first)\n\n\n\nNeeds a bearer token."
+                    }
+                },
+                {
+                    "name": "Edit a catalogue medicine (price, reorder level, OTC, active)",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/pharmacy/medicines/:medicine",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "pharmacy",
+                                "medicines",
+                                ":medicine"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "medicine",
+                                    "value": "",
+                                    "description": "The medicine ID"
+                                }
+                            ]
+                        },
+                        "description": "Edit a catalogue medicine (price, reorder level, OTC, active)\n\n\n\nNeeds a bearer token.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"name\": \"Karim Mia\",\n    \"generic_name\": \"\",\n    \"strength\": \"\",\n    \"form\": \"tablet\",\n    \"manufacturer\": \"\",\n    \"barcode\": \"\",\n    \"sale_price\": 0,\n    \"reorder_level\": 0,\n    \"is_otc\": false,\n    \"is_active\": false\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "Pharmacy dashboard: today's sales, queue, low stock, expiry alerts, top sellers",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/pharmacy/overview",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "pharmacy",
+                                "overview"
+                            ]
+                        },
+                        "description": "Pharmacy dashboard: today's sales, queue, low stock, expiry alerts, top sellers\n\n\n\nNeeds a bearer token."
+                    }
+                },
+                {
+                    "name": "Stock deliveries received, newest first",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/pharmacy/purchases",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "pharmacy",
+                                "purchases"
+                            ],
+                            "query": [
+                                {
+                                    "key": "supplier_id",
+                                    "value": "",
+                                    "description": "",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "from",
+                                    "value": "2026-12-06",
+                                    "description": "",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "to",
+                                    "value": "2026-12-06",
+                                    "description": "",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "per_page",
+                                    "value": "1",
+                                    "description": "min 1. max 100",
+                                    "disabled": true
+                                }
+                            ]
+                        },
+                        "description": "Stock deliveries received, newest first\n\n\n\nNeeds a bearer token."
+                    }
+                },
+                {
+                    "name": "Receive a delivery: creates stock batches and ledger entries",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/pharmacy/purchases",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "pharmacy",
+                                "purchases"
+                            ]
+                        },
+                        "description": "Receive a delivery: creates stock batches and ledger entries\n\n\n\nNeeds a bearer token.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"supplier_id\": \"\",\n    \"invoice_no\": \"\",\n    \"purchased_on\": \"2026-12-06\",\n    \"notes\": \"\",\n    \"items\": [\n        {\n            \"medicine_id\": \"\",\n            \"batch_no\": \"\",\n            \"expires_on\": \"2026-12-06\",\n            \"quantity\": 1,\n            \"unit_cost\": 0,\n            \"sale_price\": 0\n        }\n    ]\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "One delivery with its lines",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/pharmacy/purchases/:purchase",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "pharmacy",
+                                "purchases",
+                                ":purchase"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "purchase",
+                                    "value": "",
+                                    "description": "The purchase ID"
+                                }
+                            ]
+                        },
+                        "description": "One delivery with its lines\n\n\n\nNeeds a bearer token."
+                    }
+                },
+                {
+                    "name": "Sales by day with cost and profit for a date range; ?format=csv|pdf to download",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/pharmacy/reports/sales",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "pharmacy",
+                                "reports",
+                                "sales"
+                            ],
+                            "query": [
+                                {
+                                    "key": "from",
+                                    "value": "2026-12-06",
+                                    "description": "",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "to",
+                                    "value": "2026-12-06",
+                                    "description": "",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "format",
+                                    "value": "json",
+                                    "description": "One of: 'json', 'csv', 'pdf'",
+                                    "disabled": true
+                                }
+                            ]
+                        },
+                        "description": "Sales by day with cost and profit for a date range; ?format=csv|pdf to download\n\n\n\nNeeds a bearer token."
+                    }
+                },
+                {
+                    "name": "Stock valuation by medicine; ?format=csv to download",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/pharmacy/reports/stock",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "pharmacy",
+                                "reports",
+                                "stock"
+                            ],
+                            "query": [
+                                {
+                                    "key": "format",
+                                    "value": "json",
+                                    "description": "One of: 'json', 'csv'",
+                                    "disabled": true
+                                }
+                            ]
+                        },
+                        "description": "Stock valuation by medicine; ?format=csv to download\n\n\n\nNeeds a bearer token."
+                    }
+                },
+                {
+                    "name": "Bills matching the filters, with a summary of the whole filtered set (net of refunds, split by payment method, compared with the period just before). format=csv exports them",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/pharmacy/sales",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "pharmacy",
+                                "sales"
+                            ],
+                            "query": [
+                                {
+                                    "key": "search",
+                                    "value": "",
+                                    "description": "max length 100",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "type",
+                                    "value": "dispense",
+                                    "description": "One of: 'dispense', 'walk_in'",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "status",
+                                    "value": "completed",
+                                    "description": "One of: 'completed', 'returned'",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "payment_method",
+                                    "value": "",
+                                    "description": "",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "from",
+                                    "value": "2026-12-06",
+                                    "description": "",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "to",
+                                    "value": "2026-12-06",
+                                    "description": "",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "per_page",
+                                    "value": "1",
+                                    "description": "min 1. max 100",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "format",
+                                    "value": "json",
+                                    "description": "One of: 'json', 'csv'",
+                                    "disabled": true
+                                }
+                            ]
+                        },
+                        "description": "Bills matching the filters, with a summary of the whole filtered set (net of refunds, split by payment method, compared with the period just before). format=csv exports them\n\n\n\nNeeds a bearer token."
+                    }
+                },
+                {
+                    "name": "Walk-in sale at the counter. Prescription-only medicines are refused here",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/pharmacy/sales",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "pharmacy",
+                                "sales"
+                            ]
+                        },
+                        "description": "Walk-in sale at the counter. Prescription-only medicines are refused here\n\n\n\nNeeds a bearer token.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"customer_name\": \"\",\n    \"customer_phone\": \"\",\n    \"items\": [\n        {\n            \"medicine_id\": \"\",\n            \"quantity\": 1\n        }\n    ],\n    \"payment_method\": \"cash\",\n    \"discount\": 0\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "One bill with its lines, batches and returns",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/pharmacy/sales/:sale",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "pharmacy",
+                                "sales",
+                                ":sale"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "sale",
+                                    "value": "",
+                                    "description": "The sale ID"
+                                }
+                            ]
+                        },
+                        "description": "One bill with its lines, batches and returns\n\n\n\nNeeds a bearer token."
+                    }
+                },
+                {
+                    "name": "An 80 mm receipt, the size thermal counter printers use",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/pharmacy/sales/:sale/receipt",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "pharmacy",
+                                "sales",
+                                ":sale",
+                                "receipt"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "sale",
+                                    "value": "",
+                                    "description": "The sale ID"
+                                }
+                            ]
+                        },
+                        "description": "An 80 mm receipt, the size thermal counter printers use\n\n\n\nNeeds a bearer token."
+                    }
+                },
+                {
+                    "name": "Medicines brought back: refund net of discount, restock what is still sellable",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/pharmacy/sales/:sale/returns",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "pharmacy",
+                                "sales",
+                                ":sale",
+                                "returns"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "sale",
+                                    "value": "",
+                                    "description": "The sale ID"
+                                }
+                            ]
+                        },
+                        "description": "Medicines brought back: refund net of discount, restock what is still sellable\n\n\n\nNeeds a bearer token.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"items\": [\n        {\n            \"sale_item_id\": \"\",\n            \"quantity\": 1\n        }\n    ],\n    \"reason\": \"changed_mind\",\n    \"note\": \"\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "Correct a batch's stock (damaged, expired, count correction, returned to supplier)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/pharmacy/stock-adjustments",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "pharmacy",
+                                "stock-adjustments"
+                            ]
+                        },
+                        "description": "Correct a batch's stock (damaged, expired, count correction, returned to supplier)\n\n\n\nNeeds a bearer token.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"stock_batch_id\": \"\",\n    \"quantity\": -1000000,\n    \"reason\": \"damaged\",\n    \"note\": \"\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "The stock ledger: every change with who, when, why and balance after",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/pharmacy/stock-movements",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "pharmacy",
+                                "stock-movements"
+                            ],
+                            "query": [
+                                {
+                                    "key": "medicine_id",
+                                    "value": "",
+                                    "description": "",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "type",
+                                    "value": "",
+                                    "description": "",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "from",
+                                    "value": "2026-12-06",
+                                    "description": "",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "to",
+                                    "value": "2026-12-06",
+                                    "description": "",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "per_page",
+                                    "value": "1",
+                                    "description": "min 1. max 200",
+                                    "disabled": true
+                                }
+                            ]
+                        },
+                        "description": "The stock ledger: every change with who, when, why and balance after\n\n\n\nNeeds a bearer token."
+                    }
+                },
+                {
+                    "name": "Suppliers, searchable",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/pharmacy/suppliers",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "pharmacy",
+                                "suppliers"
+                            ],
+                            "query": [
+                                {
+                                    "key": "search",
+                                    "value": "",
+                                    "description": "max length 100",
+                                    "disabled": true
+                                }
+                            ]
+                        },
+                        "description": "Suppliers, searchable\n\n\n\nNeeds a bearer token."
+                    }
+                },
+                {
+                    "name": "Add a supplier",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/pharmacy/suppliers",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "pharmacy",
+                                "suppliers"
+                            ]
+                        },
+                        "description": "Add a supplier\n\n\n\nNeeds a bearer token.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"name\": \"Karim Mia\",\n    \"contact_person\": \"\",\n    \"phone\": \"+8801711000000\",\n    \"email\": \"{{email}}\",\n    \"address\": \"\",\n    \"is_active\": false\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "Edit a supplier",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/pharmacy/suppliers/:supplier",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "pharmacy",
+                                "suppliers",
+                                ":supplier"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "supplier",
+                                    "value": "",
+                                    "description": "The supplier ID"
+                                }
+                            ]
+                        },
+                        "description": "Edit a supplier\n\n\n\nNeeds a bearer token.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"name\": \"Karim Mia\",\n    \"contact_person\": \"\",\n    \"phone\": \"+8801711000000\",\n    \"email\": \"{{email}}\",\n    \"address\": \"\",\n    \"is_active\": false\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Administration",
+            "item": [
+                {
+                    "name": "Filters: ?action=, ?entity=, ?search= (user or patient name), ?from=/?to= (clinic calendar dates, inclusive), ?per_page=. Newest first",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/admin/audit-logs",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "audit-logs"
+                            ],
+                            "query": [
+                                {
+                                    "key": "action",
+                                    "value": "INSERT",
+                                    "description": "One of: 'INSERT', 'UPDATE', 'DELETE', 'VIEW', 'DOWNLOAD', 'LOOKUP_FAILED', 'LOGIN', 'LOGIN_FAILED', 'PASSWORD_CHANGED', 'PASSWORD_RESET'",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "entity",
+                                    "value": "medical_records",
+                                    "description": "One of: 'medical_records', 'prescriptions', 'test_reports', 'vaccinations', 'users', 'settings'",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "search",
+                                    "value": "",
+                                    "description": "max length 100",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "from",
+                                    "value": "2026-12-06",
+                                    "description": "",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "to",
+                                    "value": "2026-12-06",
+                                    "description": "",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "per_page",
+                                    "value": "1",
+                                    "description": "min 1. max 100",
+                                    "disabled": true
+                                }
+                            ]
+                        },
+                        "description": "Filters: ?action=, ?entity=, ?search= (user or patient name), ?from=/?to= (clinic calendar dates, inclusive), ?per_page=. Newest first\n\n\n\nNeeds a bearer token."
+                    }
+                },
+                {
+                    "name": "Idempotent: 201 when created, 200 when the assignment already existed",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/admin/care-assignments",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "care-assignments"
+                            ]
+                        },
+                        "description": "Idempotent: 201 when created, 200 when the assignment already existed\n\n\n\nNeeds a bearer token.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"patient_id\": \"\",\n    \"doctor_id\": \"\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "List doctors with their department, profile and schedule status (admin)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/admin/doctors",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "doctors"
+                            ],
+                            "query": [
+                                {
+                                    "key": "search",
+                                    "value": "",
+                                    "description": "max length 100",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "department",
+                                    "value": "",
+                                    "description": "",
+                                    "disabled": true
+                                }
+                            ]
+                        },
+                        "description": "List doctors with their department, profile and schedule status (admin)\n\n\n\nNeeds a bearer token."
+                    }
+                },
+                {
+                    "name": "Read every site setting, including logo and favicon URLs",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/admin/settings",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "settings"
+                            ]
+                        },
+                        "description": "Read every site setting, including logo and favicon URLs\n\n\n\nNeeds a bearer token."
+                    }
+                },
+                {
+                    "name": "Update site settings; only the fields sent are changed",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/admin/settings",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "settings"
+                            ]
+                        },
+                        "description": "Update site settings; only the fields sent are changed\n\n\n\nNeeds a bearer token.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"site_name\": \"\",\n    \"site_tagline\": \"\",\n    \"login_headline\": \"\",\n    \"login_subtitle\": \"\",\n    \"help_desk_title\": \"\",\n    \"help_desk_phone\": \"\",\n    \"clinic_name\": \"\",\n    \"clinic_tagline\": \"\",\n    \"clinic_licence\": \"\",\n    \"address\": \"\",\n    \"phone\": \"+8801711000000\",\n    \"email\": \"{{email}}\",\n    \"website\": \"\",\n    \"receipt_footer\": \"\",\n    \"report_footer\": \"\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "Remove the uploaded logo or favicon and go back to the default",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/admin/settings/:kind",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "settings",
+                                ":kind"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "kind",
+                                    "value": "",
+                                    "description": "The kind ID"
+                                }
+                            ]
+                        },
+                        "description": "Remove the uploaded logo or favicon and go back to the default\n\n\n\nNeeds a bearer token."
+                    }
+                },
+                {
+                    "name": "Upload the logo (PNG/JPG/WebP, 2 MB) or favicon (square PNG/ICO, 512 KB)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/admin/settings/:kind",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "settings",
+                                ":kind"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "kind",
+                                    "value": "",
+                                    "description": "The kind ID"
+                                }
+                            ]
+                        },
+                        "description": "Upload the logo (PNG/JPG/WebP, 2 MB) or favicon (square PNG/ICO, 512 KB)\n\n\n\nNeeds a bearer token.",
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "file",
+                                    "type": "file",
+                                    "src": [],
+                                    "description": "Maximum file size: 512 kilobytes"
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Platform figures for the admin dashboard: people, visits, prescriptions, 30-day trend",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/admin/stats",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "stats"
+                            ]
+                        },
+                        "description": "Platform figures for the admin dashboard: people, visits, prescriptions, 30-day trend\n\n\n\nNeeds a bearer token."
+                    }
+                },
+                {
+                    "name": "List accounts, filtered by role, status, blood group or a name/email/phone search",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/admin/users",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "users"
+                            ],
+                            "query": [
+                                {
+                                    "key": "role",
+                                    "value": "patient",
+                                    "description": "One of: 'patient', 'doctor', 'pharmacy', 'lab', 'admin'",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "search",
+                                    "value": "",
+                                    "description": "max length 100",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "sort",
+                                    "value": "name",
+                                    "description": "\"name\" / \"-name\" / \"created_at\" / \"-created_at\" (a leading minus sorts descending). One of: 'name', '-name', 'created_at', '-created_at'",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "status",
+                                    "value": "active",
+                                    "description": "One of: 'active', 'disabled'",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "blood_group",
+                                    "value": "A+",
+                                    "description": "One of: 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "per_page",
+                                    "value": "1",
+                                    "description": "min 1. max 100",
+                                    "disabled": true
+                                }
+                            ]
+                        },
+                        "description": "List accounts, filtered by role, status, blood group or a name/email/phone search\n\n\n\nNeeds a bearer token."
+                    }
+                },
+                {
+                    "name": "Create an account for a member of staff or a patient",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/admin/users",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "users"
+                            ]
+                        },
+                        "description": "Create an account for a member of staff or a patient\n\n\n\nNeeds a bearer token."
+                    }
+                },
+                {
+                    "name": "Edit an account's name, email and phone",
+                    "request": {
+                        "method": "PATCH",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/admin/users/:user",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "users",
+                                ":user"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "user",
+                                    "value": "",
+                                    "description": "The user ID"
+                                }
+                            ]
+                        },
+                        "description": "Edit an account's name, email and phone\n\n\n\nNeeds a bearer token.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"name\": \"Karim Mia\",\n    \"email\": \"{{email}}\",\n    \"phone\": \"+8801711000000\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "Reactivate a deactivated account",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/admin/users/:user/activate",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "users",
+                                ":user",
+                                "activate"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "user",
+                                    "value": "",
+                                    "description": "The user ID"
+                                }
+                            ]
+                        },
+                        "description": "Reactivate a deactivated account\n\n\n\nNeeds a bearer token."
+                    }
+                },
+                {
+                    "name": "Deactivate an account: it is signed out everywhere and can no longer sign in",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/admin/users/:user/deactivate",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "users",
+                                ":user",
+                                "deactivate"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "user",
+                                    "value": "",
+                                    "description": "The user ID"
+                                }
+                            ]
+                        },
+                        "description": "Deactivate an account: it is signed out everywhere and can no longer sign in\n\n\n\nNeeds a bearer token."
+                    }
+                },
+                {
+                    "name": "Email the account a link to set a new password",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/admin/users/:user/password-reset",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "users",
+                                ":user",
+                                "password-reset"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "user",
+                                    "value": "",
+                                    "description": "The user ID"
+                                }
+                            ]
+                        },
+                        "description": "Email the account a link to set a new password\n\n\n\nNeeds a bearer token."
+                    }
+                },
+                {
+                    "name": "Replace an account's roles (at least one; the last active admin can't be removed)",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/admin/users/:user/roles",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "users",
+                                ":user",
+                                "roles"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "user",
+                                    "value": "",
+                                    "description": "The user ID"
+                                }
+                            ]
+                        },
+                        "description": "Replace an account's roles (at least one; the last active admin can't be removed)\n\n\n\nNeeds a bearer token.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"roles\": []\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "Approve or reject a staff application (admin)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/staff-requests/:staffRequest/review",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "staff-requests",
+                                ":staffRequest",
+                                "review"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "staffRequest",
+                                    "value": "",
+                                    "description": "The staff request ID"
+                                }
+                            ]
+                        },
+                        "description": "Approve or reject a staff application (admin)\n\n\n\nNeeds a bearer token.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"approve\": false\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                }
+            ]
+        }
+    ]
+}
