@@ -79,7 +79,7 @@ class PrescriptionRenewalController extends Controller
             'note' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        return new PrescriptionRenewalResource($action->approve($renewal, $changes));
+        return new PrescriptionRenewalResource($action->approve($renewal, $changes, $request->user()));
     }
 
     /** Decline a renewal with a reason the patient sees. */

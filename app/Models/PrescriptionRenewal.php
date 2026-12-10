@@ -29,7 +29,8 @@ class PrescriptionRenewal extends Model
         'prescription.patient:id,name',
         'patient:id,name',
         'doctor:id,name',
-        'newPrescription',
+        // Who issued the renewed prescription (the doctor, or an administrator standing in).
+        'newPrescription.doctor:id,name',
     ];
 
     protected function casts(): array

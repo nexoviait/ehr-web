@@ -16,10 +16,10 @@ class SettingsController extends Controller
 {
     public function __construct(private readonly SiteSettings $site) {}
 
-    /** Read every site setting, including logo and favicon URLs. */
+    /** Read every site setting, including logo and favicon URLs and a preview of the report signature. */
     public function show(): JsonResponse
     {
-        return response()->json(['data' => $this->site->all()]);
+        return response()->json(['data' => $this->site->forAdmin()]);
     }
 
     /** Update site settings; only the fields sent are changed. */
@@ -35,14 +35,29 @@ class SettingsController extends Controller
         return $this->show();
     }
 
-    /** Upload the logo (PNG/JPG/WebP, 2 MB) or favicon (square PNG/ICO, 512 KB). */
+    /**
+     * Upload the logo (PNG/JPG/WebP, 2 MB), favicon (square PNG/ICO, 512 KB) or the lab report
+     * signature (PNG/JPG/WebP, 1 MB; a transparent PNG looks best).
+     */
     public function upload(Request $request, string $kind): JsonResponse
     {
-        $file = $request->validate(['file' => $this->fileRules($kind, $request)], [
-            'file.max' => $kind === 'logo' ? 'The logo must be 2 MB or smaller.' : 'The favicon must be 512 KB or smaller.',
-            'file.dimensions' => $kind === 'logo' ? 'The logo must be between 32 and 4000 pixels on each side.' : 'The favicon must be square, between 16 and 1024 pixels.',
-            'file.mimes' => $kind === 'logo' ? 'Upload a PNG, JPG or WebP image.' : 'Upload a PNG or ICO file.',
-        ])['file'];
+        $file = $request->validate(['file' => $this->fileRules($kind, $request)], match ($kind) {
+            'logo' => [
+                'file.max' => 'The logo must be 2 MB or smaller.',
+                'file.dimensions' => 'The logo must be between 32 and 4000 pixels on each side.',
+                'file.mimes' => 'Upload a PNG, JPG or WebP image.',
+            ],
+            'signature' => [
+                'file.max' => 'The signature must be 1 MB or smaller.',
+                'file.dimensions' => 'The signature must be between 60 and 3000 pixels wide.',
+                'file.mimes' => 'Upload a PNG, JPG or WebP image.',
+            ],
+            default => [
+                'file.max' => 'The favicon must be 512 KB or smaller.',
+                'file.dimensions' => 'The favicon must be square, between 16 and 1024 pixels.',
+                'file.mimes' => 'Upload a PNG or ICO file.',
+            ],
+        })['file'];
 
         $extension = strtolower($file->guessExtension() ?: $file->getClientOriginalExtension());
         $path = $file->storeAs('branding', "{$kind}-".Str::uuid().".{$extension}", SiteSettings::DISK);
@@ -51,7 +66,7 @@ class SettingsController extends Controller
         return $this->show();
     }
 
-    /** Remove the uploaded logo or favicon and go back to the default. */
+    /** Remove the uploaded logo, favicon or signature (the logo and favicon go back to the default). */
     public function destroy(string $kind): JsonResponse
     {
         $this->site->removeAsset($kind);
@@ -64,6 +79,9 @@ class SettingsController extends Controller
     {
         if ($kind === 'logo') {
             return ['required', 'file', 'image', 'mimes:png,jpg,jpeg,webp', 'max:2048', 'dimensions:min_width=32,min_height=32,max_width=4000,max_height=4000'];
+        }
+        if ($kind === 'signature') {
+            return ['required', 'file', 'image', 'mimes:png,jpg,jpeg,webp', 'max:1024', 'dimensions:min_width=60,min_height=20,max_width=3000,max_height=3000'];
         }
 
         $isIco = strtolower((string) $request->file('file')?->getClientOriginalExtension()) === 'ico';

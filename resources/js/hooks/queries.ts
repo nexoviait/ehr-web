@@ -42,7 +42,7 @@ export const useDepartments = () =>
   useQuery({ queryKey: ["departments"], queryFn: () => get<Wrapped<Department[]>>("/departments").then((r) => r.data), staleTime: 5 * 60_000 });
 
 /** `when: "upcoming"` = not yet started (soonest first); `"past"` = already happened (newest first). */
-export const useAppointments = (p: Page & { status?: AppointmentStatus[]; as?: "doctor" | "patient"; when?: "upcoming" | "past" } = {}) => {
+export const useAppointments = (p: Page & { status?: AppointmentStatus[]; as?: "doctor" | "patient"; patient_id?: string; when?: "upcoming" | "past" } = {}) => {
   const params = { ...p, status: p.status?.join(",") };
   return useQuery({ queryKey: keys.appointments(params), queryFn: () => get<Paginated<Appointment>>("/appointments", params), placeholderData: keepPreviousData });
 };
@@ -115,7 +115,8 @@ function useAction<TVars, TResult = unknown>(
 }
 
 export const useBookAppointment = () =>
-  useAction((v: { doctor_id: string; scheduled_at: string; reason: string }) => api.post("/appointments", v), {
+  // patient_id: an administrator booking on a patient's behalf.
+  useAction((v: { doctor_id: string; scheduled_at: string; reason: string; patient_id?: string }) => api.post("/appointments", v), {
     success: "Appointment requested",
     invalidate: [["appointments"], ["admin"]],
   });

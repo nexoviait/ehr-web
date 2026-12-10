@@ -34,15 +34,22 @@ class PatientPolicy
         return $user->hasRole(Role::Lab) || $user->hasRole(Role::Admin) || $this->writeClinical($user, $patient);
     }
 
-    /** Clinical writes (records, vaccinations, prescriptions) are for the patient's doctors. */
-    /** Doctors caring for the patient, and the patient themself (their entries are marked self-reported). */
+    /** Doctors caring for the patient, administrators, and the patient themself (their entries are marked self-reported). */
     public function addVaccination(User $user, User $patient): bool
     {
         return $this->writeClinical($user, $patient) || ($user->is($patient) && $patient->hasRole(Role::Patient));
     }
 
+    /**
+     * Clinical writes (records, vaccinations, prescriptions): the patient's doctors, and
+     * administrators for any patient account (recorded under the administrator's own name).
+     */
     public function writeClinical(User $user, User $patient): bool
     {
+        if ($user->hasRole(Role::Admin)) {
+            return $patient->hasRole(Role::Patient);
+        }
+
         return $user->hasRole(Role::Doctor) && $user->canAccessPatient($patient);
     }
 }

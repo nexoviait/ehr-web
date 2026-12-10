@@ -8,6 +8,7 @@ import { fmtClinicDay } from "@/components/validity-badge";
 import { useApproveRenewal, useDeclineRenewal, useRenewals } from "@/hooks/queries";
 import { fmtDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { useDoctorSide } from "@/lib/acting-patient";
 import type { PrescriptionRenewal } from "@/types/api";
 
 const fieldCls = "h-10 w-full rounded-lg border border-border bg-card px-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-ring/30";
@@ -19,8 +20,9 @@ const DECLINE_REASONS = [
 
 /** The doctor's queue of patients asking to renew a prescription they wrote. */
 export function RenewalQueue() {
+  const side = useDoctorSide();
   const [page, setPage] = useState(1);
-  const query = useRenewals({ status: "pending", as: "doctor", page, per_page: 5 });
+  const query = useRenewals({ status: "pending", as: side, page, per_page: 5 });
   const [approving, setApproving] = useState<PrescriptionRenewal | null>(null);
   const [declining, setDeclining] = useState<PrescriptionRenewal | null>(null);
   const items = query.data?.data ?? [];

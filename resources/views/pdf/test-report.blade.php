@@ -7,7 +7,7 @@
     $ageSex = collect([$age !== null ? $age.' Years' : null, $profile?->gender ? ucfirst($profile->gender) : null])->filter()->implode(' / ') ?: 'Not recorded';
     $abnormal = $report->results->whereIn('flag', ['low', 'high'])->count();
     $fmt = fn ($dt) => $dt?->copy()->setTimezone($tz)->format('d M Y, h:i A');
-    $contact = collect([$clinic['phone'] ? 'Phone: '.$clinic['phone'] : null, $clinic['email'] ? 'Email: '.$clinic['email'] : null])->filter()->implode('  |  ');
+    $contact = collect([$clinic['phone'] ? 'Phone: '.$clinic['phone'] : null, $clinic['email'] ? 'Email: '.$clinic['email'] : null, $clinic['website']])->filter()->implode('   |   ');
     // The same mark as the app: white cross on a rounded red square.
     // An uploaded logo (Settings) replaces the default mark.
     $logo = $clinic['logo'] ?? 'data:image/svg+xml;base64,'.base64_encode('<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96"><rect width="96" height="96" rx="22" fill="#dc1f3c"/><path d="M38 18h20v20h20v20H58v20H38V58H18V38h20z" fill="#ffffff"/></svg>');
@@ -18,22 +18,23 @@
 <meta charset="utf-8">
 <title>{{ $report->report_no }} · {{ $report->test_name }}</title>
 <style>
-    @page { margin: 26px 34px 72px 34px; }
+    /* The bottom margin holds the signature block and the footer, fixed on every page. */
+    @page { margin: 26px 34px 178px 34px; }
     * { box-sizing: border-box; }
     body { font-family: "DejaVu Sans", sans-serif; font-size: 10.5px; color: #1f1f23; line-height: 1.45; }
 
-    /* Letterhead */
+    /* Letterhead: logo on the left, the clinic centred, an equal empty column on the right keeps it centred. */
     .letterhead { width: 100%; border-collapse: collapse; }
     .letterhead td { vertical-align: middle; }
-    .letterhead .mark { width: 54px; }
-    .letterhead .mark img { width: 46px; height: 46px; }
-    .letterhead .mark.custom { width: auto; padding-right: 10px; }
-    .letterhead .mark.custom img { width: auto; height: 46px; max-width: 160px; }
-    .clinic-name { font-size: 21px; font-weight: bold; color: #dc1f3c; letter-spacing: 0.3px; line-height: 1.1; }
-    .clinic-tagline { font-size: 10px; color: #3f3f46; font-weight: bold; margin-top: 2px; }
-    .clinic-licence { font-size: 8.5px; color: #71717a; margin-top: 1px; }
-    .clinic-contact { text-align: right; font-size: 8.8px; color: #52525b; line-height: 1.55; }
-    .rule { border-top: 2.5px solid #dc1f3c; border-bottom: 0.6px solid #dc1f3c; height: 3px; margin-top: 9px; }
+    .letterhead td.side { width: 110px; }
+    .letterhead td.side img { max-width: 104px; max-height: 64px; }
+    .letterhead td.middle { text-align: center; padding: 0 6px; }
+    .clinic-name { font-size: 22px; font-weight: bold; color: #dc1f3c; letter-spacing: 0.5px; line-height: 1.1; text-transform: uppercase; }
+    .clinic-tagline { font-size: 10.5px; color: #27272a; font-weight: bold; margin-top: 3px; letter-spacing: 0.3px; }
+    .clinic-address { font-size: 9px; color: #3f3f46; margin-top: 3px; }
+    .clinic-contact { font-size: 8.8px; color: #52525b; margin-top: 1px; }
+    .clinic-licence { font-size: 8.3px; color: #71717a; margin-top: 2px; font-style: italic; }
+    .rule { border-top: 2.5px solid #dc1f3c; border-bottom: 0.6px solid #dc1f3c; height: 3px; margin-top: 8px; }
 
     /* Title band */
     .title-band { margin-top: 10px; background: #f4f4f5; border: 0.6px solid #e4e4e7; padding: 6px 10px; text-align: center; }
@@ -66,35 +67,59 @@
     .block h3 { margin: 0 0 4px; font-size: 9px; text-transform: uppercase; letter-spacing: 0.6px; color: #6b6b73; }
     .block p { margin: 0; white-space: pre-line; }
     .attached { margin-top: 14px; padding: 8px 10px; background: #f4f4f5; border-radius: 6px; }
-    .end { margin-top: 18px; text-align: center; color: #a1a1aa; font-size: 9px; letter-spacing: 2px; }
-    .sign { width: 100%; margin-top: 40px; }
-    .sign td { width: 50%; vertical-align: bottom; }
-    .sign .line { border-top: 1px solid #a1a1aa; width: 190px; padding-top: 4px; }
+    /* Fixed just above the footer, so the signatures sit at the foot of the page however long the
+       report is. Two rows keep both signature lines at the same height whatever the captions. */
+    .signatures { position: fixed; left: 0; right: 0; bottom: -122px; }
+    .sign { width: 100%; border-collapse: collapse; }
+    .sign td { width: 50%; padding: 0; }
+    .sign td.ink { height: 56px; vertical-align: bottom; }
+    .sign td.cap { vertical-align: top; }
+    .sign .right { text-align: right; }
+    .sign img.signature { max-height: 54px; max-width: 200px; }
+    .sign .line { border-top: 1px solid #a1a1aa; width: 270px; padding-top: 4px; }
+    .sign .right .line { margin-left: auto; }
+    .sign .who { font-weight: bold; }
     .sub { color: #6b6b73; font-size: 9.5px; }
-    footer { position: fixed; bottom: -54px; left: 0; right: 0; border-top: 1px solid #e4e4e7; padding-top: 6px; color: #71717a; font-size: 8.5px; }
+    footer { position: fixed; bottom: -158px; left: 0; right: 0; border-top: 1px solid #e4e4e7; padding-top: 6px; color: #71717a; font-size: 8.5px; }
     footer table { width: 100%; }
 </style>
 </head>
 <body>
 <footer>
     <table><tr>
-        <td>Electronically generated by {{ $clinic['name'] }} on {{ now($tz)->format('d M Y, h:i A') }}. Results relate only to the specimen tested. Verify this report in the patient portal using the report number.@if ($site->get('report_footer')) {{ $site->get('report_footer') }}@endif</td>
+        {{-- Only the administrator's own note (Settings → Documents), if any. --}}
+        <td>{{ $site->get('report_footer') }}</td>
         <td style="text-align:right; white-space:nowrap">Report {{ $report->report_no }}</td>
     </tr></table>
 </footer>
+{{-- Prepared by the technologist who entered it; signed by the laboratory's authorised signatory (Settings). --}}
+<div class="signatures">
+<table class="sign">
+    <tr>
+        <td class="ink"></td>
+        <td class="ink right">@if ($clinic['signature'])<img class="signature" src="{{ $clinic['signature'] }}" alt="">@endif</td>
+    </tr>
+    <tr>
+        <td class="cap"><div class="line"><span class="who">{{ $report->uploader?->name ?? 'Laboratory' }}</span><br><span class="sub">Medical Technologist · Prepared by</span></div></td>
+        <td class="cap right"><div class="line">
+            @if ($clinic['signatory_name'])<span class="who">{{ $clinic['signatory_name'] }}</span><br>@endif
+            @if ($clinic['signatory_title'])<span class="sub">{{ $clinic['signatory_title'] }}</span><br>@endif
+            <span class="sub">Authorised signatory</span>
+        </div></td>
+    </tr>
+</table>
+</div>
 
 <table class="letterhead"><tr>
-    <td class="mark{{ $clinic['logo'] ? ' custom' : '' }}"><img src="{{ $logo }}" alt=""></td>
-    <td>
+    <td class="side"><img src="{{ $logo }}" alt=""></td>
+    <td class="middle">
         <div class="clinic-name">{{ $clinic['name'] }}</div>
         @if ($clinic['tagline'])<div class="clinic-tagline">{{ $clinic['tagline'] }}</div>@endif
+        @if ($clinic['address'])<div class="clinic-address">{{ $clinic['address'] }}</div>@endif
+        @if ($contact)<div class="clinic-contact">{{ $contact }}</div>@endif
         @if ($clinic['licence'])<div class="clinic-licence">{{ $clinic['licence'] }}</div>@endif
     </td>
-    <td class="clinic-contact">
-        @if ($clinic['address']){{ $clinic['address'] }}<br>@endif
-        @if ($contact){{ $contact }}<br>@endif
-        @if ($clinic['website']){{ $clinic['website'] }}@endif
-    </td>
+    <td class="side"></td>
 </tr></table>
 <div class="rule"></div>
 
@@ -168,11 +193,5 @@
     <div class="attached">The original report file ({{ $report->file_name }}) is attached to this record in the EHR-BD portal.</div>
 @endif
 
-<div class="end">*** End of Report ***</div>
-
-<table class="sign"><tr>
-    <td><div class="line">{{ $report->uploader?->name ?? 'Laboratory' }}<br><span class="sub">Reported by</span></div></td>
-    <td style="text-align:right"><div class="line" style="margin-left:auto">{{ $report->referrer?->name ?? '' }}<br><span class="sub">Referring physician</span></div></td>
-</tr></table>
 </body>
 </html>

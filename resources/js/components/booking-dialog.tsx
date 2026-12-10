@@ -21,7 +21,7 @@ const BOOK_AHEAD_DAYS = 60;
  * Three-step booking: choose a doctor, a day and a free half-hour slot (the doctor's
  * booked slots are disabled), then the reason. Times are in the clinic's time zone.
  */
-export function BookingDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function BookingDialog({ open, onClose, patientId }: { open: boolean; onClose: () => void; /** Booking on a patient's behalf. */ patientId?: string }) {
   const doctors = useDoctors();
   // (the picker runs its own filtered query; this unfiltered list resolves the chosen doctor by id)
   const book = useBookAppointment();
@@ -48,7 +48,7 @@ export function BookingDialog({ open, onClose }: { open: boolean; onClose: () =>
   function submit() {
     if (!doctorId || !date || !time) return;
     book.mutate(
-      { doctor_id: doctorId, scheduled_at: clinicToUtcIso(date, time), reason: reason.trim() },
+      { doctor_id: doctorId, scheduled_at: clinicToUtcIso(date, time), reason: reason.trim(), ...(patientId ? { patient_id: patientId } : {}) },
       {
         onSuccess: close,
         // Someone else may have taken the slot meanwhile: refresh and send the user back to pick another.

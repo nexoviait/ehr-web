@@ -1,12 +1,12 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { ShieldAlert } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
-import { AppShell, Card, Logo, Spinner, type NavItem } from "@/components/app-ui";
+import { AppShell, Card, Logo, Spinner, type NavGroup, type NavItem } from "@/components/app-ui";
 import { canEnter, portalsFor, ROLE_LABEL } from "@/lib/rules";
 import type { Role } from "@/types/api";
 
 /** Guards a portal by role and renders it inside the shared app shell. */
-export function PortalLayout({ role, nav }: { role: Role; nav: NavItem[] }) {
+export function PortalLayout({ role, nav, adminNav }: { role: Role; nav: NavItem[]; /** An administrator's sidebar: every portal. */ adminNav?: NavGroup[] }) {
   const { user, loading } = useAuth();
   const location = useLocation();
 
@@ -31,6 +31,7 @@ export function PortalLayout({ role, nav }: { role: Role; nav: NavItem[] }) {
   return (
     <AppShell
       nav={nav}
+      groups={user.roles.includes("admin") ? adminNav : undefined}
       user={{ id: user.id, name: user.name || "Account", role: user.roles.includes(role) ? ROLE_LABEL[role] : `${ROLE_LABEL.admin} · ${ROLE_LABEL[role]}`, avatar: user.avatar_url }}
       portals={portalsFor(user.roles)}
       current={role}

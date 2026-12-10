@@ -107,11 +107,13 @@ class DoctorDashboardTest extends TestCase
             ->assertJsonPath('data.lab_results.0.abnormal', 1);
     }
 
-    public function test_only_doctors_see_the_overview(): void
+    /** Doctors and administrators (clinic-wide, see AdminStandInTest) only. */
+    public function test_patients_and_other_staff_do_not_see_the_overview(): void
     {
         $this->getJson('/api/v1/doctor/overview')->assertUnauthorized();
         $this->actingAs($this->patient)->getJson('/api/v1/doctor/overview')->assertForbidden();
-        $this->actingAs(User::factory()->admin()->create())->getJson('/api/v1/doctor/overview')->assertForbidden();
+        $this->actingAs(User::factory()->pharmacist()->create())->getJson('/api/v1/doctor/overview')->assertForbidden();
+        $this->actingAs(User::factory()->lab()->create())->getJson('/api/v1/doctor/overview')->assertForbidden();
     }
 
     public function test_a_request_whose_time_has_passed_cannot_be_confirmed(): void

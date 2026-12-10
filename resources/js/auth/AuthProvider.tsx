@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { api, AUTH_EXPIRED_EVENT, ensureCsrf } from "@/lib/api";
 import { keys } from "@/hooks/queries";
+import { forgetActingPatient } from "@/lib/acting-patient-store";
 import type { User, Wrapped } from "@/types/api";
 
 type RegisterInput = { name: string; email: string; password: string; password_confirmation: string };
@@ -42,6 +43,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // A plain expiry says nothing; a reason such as "deactivated" is worth telling.
       if (reason && reason !== "Unauthenticated.") toast.error(reason);
       qc.clear();
+      forgetActingPatient();
       setUser(null);
       navigate("/login", { replace: true });
     };

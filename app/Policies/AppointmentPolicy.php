@@ -19,10 +19,16 @@ class AppointmentPolicy
         return $this->isParticipant($user, $appointment) || $user->hasRole(Role::Admin);
     }
 
-    /** Only patients book, and always for themselves. */
+    /** Patients book for themselves. */
     public function create(User $user): bool
     {
         return $user->hasRole(Role::Patient);
+    }
+
+    /** Administrators book on a patient's behalf (e.g. at the front desk). */
+    public function createFor(User $user): bool
+    {
+        return $user->hasRole(Role::Admin);
     }
 
     /** Patients may only cancel; the doctor and administrators manage the rest. */

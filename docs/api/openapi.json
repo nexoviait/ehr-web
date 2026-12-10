@@ -2714,7 +2714,7 @@
         "/doctor/overview": {
             "get": {
                 "operationId": "v1.doctor.overview",
-                "summary": "The signed-in doctor's own practice (an administrator who also practises sees theirs)",
+                "summary": "The signed-in doctor's own practice; an administrator who doesn't practise sees the whole clinic",
                 "tags": [
                     "Doctors"
                 ],
@@ -2925,6 +2925,15 @@
                                 "doctor",
                                 "patient"
                             ]
+                        }
+                    },
+                    {
+                        "name": "patient_id",
+                        "in": "query",
+                        "description": "One patient's visits (narrows what the caller may see; never widens it).",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
                         }
                     },
                     {
@@ -10770,7 +10779,7 @@
         "/admin/settings": {
             "get": {
                 "operationId": "v1.admin.settings.show",
-                "summary": "Read every site setting, including logo and favicon URLs",
+                "summary": "Read every site setting, including logo and favicon URLs and a preview of the report signature",
                 "tags": [
                     "Administration"
                 ],
@@ -10938,6 +10947,20 @@
                                             "null"
                                         ],
                                         "maxLength": 300
+                                    },
+                                    "signatory_name": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 120
+                                    },
+                                    "signatory_title": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 200
                                     }
                                 }
                             }
@@ -10998,7 +11021,7 @@
         "/admin/settings/{kind}": {
             "post": {
                 "operationId": "v1.admin.settings.upload",
-                "summary": "Upload the logo (PNG/JPG/WebP, 2 MB) or favicon (square PNG/ICO, 512 KB)",
+                "summary": "Upload the logo (PNG/JPG/WebP, 2 MB), favicon (square PNG/ICO, 512 KB) or the lab report\nsignature (PNG/JPG/WebP, 1 MB; a transparent PNG looks best)",
                 "tags": [
                     "Administration"
                 ],
@@ -11085,7 +11108,7 @@
             },
             "delete": {
                 "operationId": "v1.admin.settings.destroy",
-                "summary": "Remove the uploaded logo or favicon and go back to the default",
+                "summary": "Remove the uploaded logo, favicon or signature (the logo and favicon go back to the default)",
                 "tags": [
                     "Administration"
                 ],
@@ -13030,6 +13053,14 @@
             "StoreAppointmentRequest": {
                 "type": "object",
                 "properties": {
+                    "patient_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "uuid",
+                        "description": "Required when the person booking is not a patient themself (an administrator)."
+                    },
                     "doctor_id": {
                         "type": "string",
                         "format": "uuid"

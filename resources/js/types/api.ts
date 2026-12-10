@@ -103,8 +103,12 @@ export interface SiteSettings {
   website: string | null;
   receipt_footer: string | null;
   report_footer: string | null;
+  signatory_name: string | null;
+  signatory_title: string | null;
   logo_url: string | null;
   favicon_url: string | null;
+  /** Administrators only: the lab report signature as an embedded image (never a public URL). */
+  signature_preview?: string | null;
 }
 
 export interface MedicalRecord {

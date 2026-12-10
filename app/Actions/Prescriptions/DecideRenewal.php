@@ -5,6 +5,7 @@ namespace App\Actions\Prescriptions;
 use App\Enums\RenewalStatus;
 use App\Models\Prescription;
 use App\Models\PrescriptionRenewal;
+use App\Models\User;
 use App\Support\Notify;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
@@ -13,18 +14,19 @@ class DecideRenewal
 {
     /**
      * Approving issues a fresh prescription (new pharmacy code, new validity window) with the
-     * original's medicines, or the edited list the doctor sent.
+     * original's medicines, or the edited list the doctor sent. It is issued in the name of whoever
+     * approved it (the doctor, or an administrator standing in).
      *
      * @param  array{items?: list<array<string, ?string>>, advice?: ?string, note?: ?string}  $changes
      */
-    public function approve(PrescriptionRenewal $renewal, array $changes): PrescriptionRenewal
+    public function approve(PrescriptionRenewal $renewal, array $changes, ?User $by = null): PrescriptionRenewal
     {
-        return $this->decide($renewal, function (PrescriptionRenewal $locked) use ($changes): void {
+        return $this->decide($renewal, function (PrescriptionRenewal $locked) use ($changes, $by): void {
             $original = $locked->prescription;
 
             $new = Prescription::issue(
                 patientId: $original->patient_id,
-                doctorId: $locked->doctor_id,
+                doctorId: $by?->getKey() ?? $locked->doctor_id,
                 items: $changes['items'] ?? $original->items->map->only(['medication', 'dosage', 'duration', 'instructions'])->all(),
                 diagnosis: $original->diagnosis,
                 advice: array_key_exists('advice', $changes) ? $changes['advice'] : $original->advice,

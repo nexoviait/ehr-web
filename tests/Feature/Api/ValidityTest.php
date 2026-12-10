@@ -88,7 +88,8 @@ class ValidityTest extends TestCase
         $this->assertSame(0, PrescriptionBackfill::pending()->count());
     }
 
-    public function test_code_visible_to_patient_and_issuing_doctor_only(): void
+    /** The patient, the issuing doctor and administrators (who can dispense anyway); not a pharmacist browsing. */
+    public function test_code_visible_to_patient_issuing_doctor_and_admin_only(): void
     {
         $rx = Prescription::factory()->create();
 
@@ -99,7 +100,9 @@ class ValidityTest extends TestCase
 
         $this->actingAs(User::factory()->pharmacist()->create())->getJson('/api/v1/prescriptions')
             ->assertJsonMissingPath('data.0.code');
+        $this->actingAs(User::factory()->doctor()->create())->getJson('/api/v1/prescriptions')
+            ->assertJsonMissingPath('data.0');
         $this->actingAs(User::factory()->admin()->create())->getJson('/api/v1/prescriptions')
-            ->assertJsonMissingPath('data.0.code');
+            ->assertJsonPath('data.0.code', $rx->code);
     }
 }

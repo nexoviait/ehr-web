@@ -2,7 +2,7 @@ import { lazy, Suspense, type ReactNode } from "react";
 import { createBrowserRouter, Navigate, Outlet } from "react-router-dom";
 import { BarChart3, CalendarDays, ClipboardList, FilePlus2, FileText, ScanLine, ShoppingCart, Truck, LayoutGrid, Package, ScrollText, Settings, ShieldCheck, Stethoscope, User, Users } from "lucide-react";
 import { AuthProvider, useAuth } from "@/auth/AuthProvider";
-import { Spinner, type NavItem } from "@/components/app-ui";
+import { Spinner, type NavGroup, type NavItem } from "@/components/app-ui";
 import { FullScreenLoader, PortalLayout } from "@/components/portal-layout";
 import AuthPage from "@/pages/auth/AuthPage";
 import ForgotPassword from "@/pages/auth/ForgotPassword";
@@ -11,6 +11,7 @@ import NotFound from "@/pages/NotFound";
 import { SiteHead } from "@/components/site";
 import { RouteError } from "@/components/route-error";
 import { importWithReload } from "@/lib/chunk-reload";
+import { PatientScope } from "@/lib/acting-patient";
 
 const page = (load: () => Promise<{ default: React.ComponentType }>) => {
   const Component = lazy(importWithReload(load));
@@ -59,6 +60,16 @@ const nav: Record<"patient" | "doctor" | "pharmacy" | "lab" | "admin", NavItem[]
   ],
 };
 
+/** An administrator's sidebar: every portal's pages in one place (each portal's own Profile is left out). */
+const withoutProfile = (items: NavItem[]) => items.filter((n) => !n.to.endsWith("/profile"));
+const adminGroups: NavGroup[] = [
+  { label: "Administration", items: nav.admin },
+  { label: "Doctor", items: withoutProfile(nav.doctor) },
+  { label: "Pharmacy", items: withoutProfile(nav.pharmacy) },
+  { label: "Laboratory", items: withoutProfile(nav.lab) },
+  { label: "Patient", items: withoutProfile(nav.patient) },
+];
+
 function Root({ children }: { children?: ReactNode }) {
   return <AuthProvider><SiteHead />{children ?? <Outlet />}</AuthProvider>;
 }
@@ -82,18 +93,24 @@ export const router = createBrowserRouter([
       { path: "/reset-password", element: <ResetPassword /> },
       {
         path: "/patient",
-        element: <PortalLayout role="patient" nav={nav.patient} />,
+        element: <PortalLayout role="patient" adminNav={adminGroups} nav={nav.patient} />,
         children: [
           { path: "notifications", element: page(() => import("@/pages/shared/Notifications")) },
-          { index: true, element: page(() => import("@/pages/patient/Dashboard")) },
-          { path: "records", element: page(() => import("@/pages/patient/Records")) },
-          { path: "appointments", element: page(() => import("@/pages/patient/Appointments")) },
+          {
+            // An administrator chooses the patient they are acting for first.
+            element: <PatientScope />,
+            children: [
+              { index: true, element: page(() => import("@/pages/patient/Dashboard")) },
+              { path: "records", element: page(() => import("@/pages/patient/Records")) },
+              { path: "appointments", element: page(() => import("@/pages/patient/Appointments")) },
+            ],
+          },
           { path: "profile", element: page(() => import("@/pages/shared/Profile")) },
         ],
       },
       {
         path: "/doctor",
-        element: <PortalLayout role="doctor" nav={nav.doctor} />,
+        element: <PortalLayout role="doctor" adminNav={adminGroups} nav={nav.doctor} />,
         children: [
           { path: "notifications", element: page(() => import("@/pages/shared/Notifications")) },
           { index: true, element: page(() => import("@/pages/doctor/Dashboard")) },
@@ -104,7 +121,7 @@ export const router = createBrowserRouter([
       },
       {
         path: "/pharmacy",
-        element: <PortalLayout role="pharmacy" nav={nav.pharmacy} />,
+        element: <PortalLayout role="pharmacy" adminNav={adminGroups} nav={nav.pharmacy} />,
         children: [
           { path: "notifications", element: page(() => import("@/pages/shared/Notifications")) },
           { index: true, element: page(() => import("@/pages/pharmacy/Dashboard")) },
@@ -122,7 +139,7 @@ export const router = createBrowserRouter([
       },
       {
         path: "/lab",
-        element: <PortalLayout role="lab" nav={nav.lab} />,
+        element: <PortalLayout role="lab" adminNav={adminGroups} nav={nav.lab} />,
         children: [
           { path: "notifications", element: page(() => import("@/pages/shared/Notifications")) },
           { index: true, element: page(() => import("@/pages/lab/Dashboard")) },
@@ -132,7 +149,7 @@ export const router = createBrowserRouter([
       },
       {
         path: "/admin",
-        element: <PortalLayout role="admin" nav={nav.admin} />,
+        element: <PortalLayout role="admin" adminNav={adminGroups} nav={nav.admin} />,
         children: [
           { path: "notifications", element: page(() => import("@/pages/shared/Notifications")) },
           { index: true, element: page(() => import("@/pages/admin/Dashboard")) },

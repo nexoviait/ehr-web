@@ -103,7 +103,7 @@ the site's own domain (and `SANCTUM_STATEFUL_DOMAINS`) gets a session.
 | Doctor | Doctor dashboard; patients in their care (records, notes, reports, vaccinations); prescriptions; confirm, complete or cancel their appointments; renewals; their schedule and leave |
 | Pharmacist | `/pharmacy/*` (catalogue, stock, purchases, sales, reports), prescription lookup and dispensing |
 | Lab technician | `/lab/*`, adding test reports for any patient |
-| Administrator | `/admin/*` (accounts, roles, settings, audit log, stats), and also the pharmacy and lab desks |
+| Administrator | `/admin/*` (accounts, roles, settings, audit log, stats), and every desk: the doctor's (clinic-wide dashboard, notes, prescriptions, renewals), the pharmacy's, the lab's, and a patient's (booking with `patient_id`, vaccinations, renewal requests). What an administrator writes is recorded under their own account |
 
 A call outside your role answers `403`. A record that doesn't exist or isn't yours answers `404`.
 
@@ -254,7 +254,7 @@ Generated from `openapi.json`. See `/docs/api` for parameters, request bodies an
 | `GET` | `/directory/doctors` | Doctors with their professional details, for booking. Filters: ?department=<id>, ?search= (name, specialty, qualifications, workplace or department) |
 | `GET` | `/directory/doctors/{doctor}/availability` | The doctor's slots for one clinic date, each marked available or not |
 | `GET` | `/directory/doctors/{doctor}/schedule` | Working weekdays and upcoming time off, so calendars can disable closed days |
-| `GET` | `/doctor/overview` | The signed-in doctor's own practice (an administrator who also practises sees theirs) |
+| `GET` | `/doctor/overview` | The signed-in doctor's own practice; an administrator who doesn't practise sees the whole clinic |
 | `GET` | `/doctors/{doctor}/schedule` | A doctor's weekly consultation hours (the doctor or an admin) |
 | `PUT` | `/doctors/{doctor}/schedule` | Replace a doctor's weekly consultation hours and slot length |
 | `GET` | `/doctors/{doctor}/time-off` | A doctor's upcoming leave |
@@ -340,10 +340,10 @@ Generated from `openapi.json`. See `/docs/api` for parameters, request bodies an
 | `GET` | `/admin/audit-logs` | Filters: ?action=, ?entity=, ?search= (user or patient name), ?from=/?to= (clinic calendar dates, inclusive), ?per_page=. Newest first |
 | `POST` | `/admin/care-assignments` | Idempotent: 201 when created, 200 when the assignment already existed |
 | `GET` | `/admin/doctors` | List doctors with their department, profile and schedule status (admin) |
-| `GET` | `/admin/settings` | Read every site setting, including logo and favicon URLs |
+| `GET` | `/admin/settings` | Read every site setting, including logo and favicon URLs and a preview of the report signature |
 | `PUT` | `/admin/settings` | Update site settings; only the fields sent are changed |
-| `DELETE` | `/admin/settings/{kind}` | Remove the uploaded logo or favicon and go back to the default |
-| `POST` | `/admin/settings/{kind}` | Upload the logo (PNG/JPG/WebP, 2 MB) or favicon (square PNG/ICO, 512 KB) |
+| `DELETE` | `/admin/settings/{kind}` | Remove the uploaded logo, favicon or signature (the logo and favicon go back to the default) |
+| `POST` | `/admin/settings/{kind}` | Upload the logo (PNG/JPG/WebP, 2 MB), favicon (square PNG/ICO, 512 KB) or the lab report signature (PNG/JPG/WebP, 1 MB; a transparent PNG looks best) |
 | `GET` | `/admin/stats` | Platform figures for the admin dashboard: people, visits, prescriptions, 30-day trend |
 | `GET` | `/admin/users` | List accounts, filtered by role, status, blood group or a name/email/phone search |
 | `POST` | `/admin/users` | Create an account for a member of staff or a patient |

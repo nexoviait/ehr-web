@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Enums\AppointmentStatus;
+use App\Enums\Role;
 use App\Http\Resources\AppointmentResource;
 use App\Models\Appointment;
 use App\Models\CareAssignment;
@@ -23,11 +24,13 @@ final class DoctorOverview
     /** Lab results from this many days back count as recent. */
     public const LAB_DAYS = 14;
 
-    public function for(User $doctor): array
+    /** One doctor's practice, or the whole clinic when no doctor is given (an administrator's view). */
+    public function for(?User $doctor): array
     {
         $tz = config('app.clinic_timezone');
         $today = CarbonImmutable::now($tz)->startOfDay();
-        $mine = fn (): Builder => Appointment::query()->where('doctor_id', $doctor->getKey());
+        $id = $doctor?->getKey();
+        $mine = fn (): Builder => Appointment::query()->when($id, fn (Builder $q) => $q->where('doctor_id', $id));
 
         $todays = $mine()
             ->whereBetween('scheduled_at', [$today->utc(), $today->endOfDay()->utc()])
@@ -51,11 +54,11 @@ final class DoctorOverview
             'pending_requests' => $mine()->where('status', AppointmentStatus::Requested)->where('scheduled_at', '>=', now())->count(),
             'stale_requests' => $mine()->where('status', AppointmentStatus::Requested)->where('scheduled_at', '<', now())->count(),
             'overdue' => $mine()->where('status', AppointmentStatus::Confirmed)->where('scheduled_at', '<', $today->utc())->count(),
-            'renewals_pending' => PrescriptionRenewal::query()->pending()->where('doctor_id', $doctor->getKey())->count(),
-            'patients' => CareAssignment::query()->where('doctor_id', $doctor->getKey())->count(),
+            'renewals_pending' => PrescriptionRenewal::query()->pending()->when($id, fn (Builder $q) => $q->where('doctor_id', $id))->count(),
+            'patients' => $doctor ? CareAssignment::query()->where('doctor_id', $id)->count() : User::query()->withRole(Role::Patient)->count(),
             'prescriptions' => [
-                'today' => Prescription::query()->where('doctor_id', $doctor->getKey())->where('created_at', '>=', $today->utc())->count(),
-                'last_7_days' => Prescription::query()->where('doctor_id', $doctor->getKey())->where('created_at', '>=', $today->subDays(6)->utc())->count(),
+                'today' => Prescription::query()->when($id, fn (Builder $q) => $q->where('doctor_id', $id))->where('created_at', '>=', $today->utc())->count(),
+                'last_7_days' => Prescription::query()->when($id, fn (Builder $q) => $q->where('doctor_id', $id))->where('created_at', '>=', $today->subDays(6)->utc())->count(),
             ],
             'week' => $this->week($mine(), $today),
             'lab_results' => $this->labResults($doctor, $today),
@@ -85,13 +88,13 @@ final class DoctorOverview
         })->all();
     }
 
-    /** Recent reports for patients in the doctor's care or that the doctor referred, newest first. */
-    private function labResults(User $doctor, CarbonImmutable $today): array
+    /** Recent reports for patients in the doctor's care or that the doctor referred (all, for the clinic), newest first. */
+    private function labResults(?User $doctor, CarbonImmutable $today): array
     {
-        $patientIds = CareAssignment::query()->where('doctor_id', $doctor->getKey())->select('patient_id');
-
         return TestReport::query()
-            ->where(fn (Builder $q) => $q->whereIn('patient_id', $patientIds)->orWhere('referred_by', $doctor->getKey()))
+            ->when($doctor, fn (Builder $q) => $q->where(fn (Builder $q) => $q
+                ->whereIn('patient_id', CareAssignment::query()->where('doctor_id', $doctor->getKey())->select('patient_id'))
+                ->orWhere('referred_by', $doctor->getKey())))
             ->where('reported_on', '>=', $today->subDays(self::LAB_DAYS)->toDateString())
             ->with('patient:id,name')
             ->withCount([

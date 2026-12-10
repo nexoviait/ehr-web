@@ -11,16 +11,22 @@ const PAGE = 20;
 /**
  * Search-as-you-type patient chooser (an ARIA combobox). Once chosen, it shows who the patient is
  * and their clinical alerts (allergies, conditions, current medicines) so they are in view while
- * prescribing. Only the doctor's own patients are listed (the API scopes the search).
+ * prescribing. Doctors see their own patients; administrators see everyone (the API scopes the search).
  */
-export function PatientPicker({ value, onChange, invalid }: { value: string; onChange: (id: string) => void; invalid?: boolean }) {
+export function PatientPicker({ value, onChange, invalid, compact }: {
+  value: string;
+  onChange: (id: string) => void;
+  invalid?: boolean;
+  /** Name and details only, without the medical alerts (when the page shows them itself). */
+  compact?: boolean;
+}) {
   const chosen = usePatient(value || null);
 
   if (value) {
     return chosen.isLoading ? (
       <div className="flex h-[72px] items-center gap-2 rounded-xl border border-border px-4 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Loading patient…</div>
     ) : chosen.data ? (
-      <ChosenPatient patient={chosen.data} onChange={() => onChange("")} />
+      <ChosenPatient patient={chosen.data} onChange={() => onChange("")} compact={compact} />
     ) : (
       <Finder onPick={onChange} invalid={invalid} />
     );
@@ -63,12 +69,12 @@ function Finder({ onPick, invalid }: { onPick: (id: string) => void; invalid?: b
         aria-autocomplete="list"
         aria-activedescendant={open && list[active] ? `${listId}-${list[active].id}` : undefined}
         aria-invalid={invalid || undefined}
-        aria-label="Search your patients"
+        aria-label="Search patients"
         value={q}
         onChange={(e) => { setQ(e.target.value); setOpen(true); }}
         onFocus={() => setOpen(true)}
         onKeyDown={onKey}
-        placeholder="Search your patients by name…"
+        placeholder="Search patients by name…"
         autoComplete="off"
         className={cn(
           "h-12 w-full rounded-xl border bg-card pl-10 pr-10 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-ring/30",
@@ -119,7 +125,7 @@ function Finder({ onPick, invalid }: { onPick: (id: string) => void; invalid?: b
   );
 }
 
-function ChosenPatient({ patient: p, onChange }: { patient: Patient; onChange: () => void }) {
+function ChosenPatient({ patient: p, onChange, compact }: { patient: Patient; onChange: () => void; compact?: boolean }) {
   const pr = p.profile;
   const alerts = [
     { icon: AlertTriangle, label: "Allergies", value: pr?.allergies, cls: "bg-rose-50 text-rose-900 ring-rose-600/20", iconCls: "text-rose-600" },
@@ -142,7 +148,7 @@ function ChosenPatient({ patient: p, onChange }: { patient: Patient; onChange: (
           <X className="h-4 w-4" /> Change
         </button>
       </div>
-      <div className="space-y-1.5 border-t border-border bg-muted/30 p-3">
+      {!compact && <div className="space-y-1.5 border-t border-border bg-muted/30 p-3">
         {alerts.length ? alerts.map(({ icon: Icon, label, value, cls, iconCls }) => (
           <p key={label} className={cn("flex items-start gap-2 rounded-lg px-3 py-2 text-sm ring-1 ring-inset", cls)}>
             <Icon className={cn("mt-0.5 h-4 w-4 shrink-0", iconCls)} aria-hidden />
@@ -151,7 +157,7 @@ function ChosenPatient({ patient: p, onChange }: { patient: Patient; onChange: (
         )) : (
           <p className="text-xs text-muted-foreground">No allergies, conditions or current medicines recorded. Ask the patient before prescribing.</p>
         )}
-      </div>
+      </div>}
     </div>
   );
 }

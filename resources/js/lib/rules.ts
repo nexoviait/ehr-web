@@ -14,8 +14,8 @@ export const CREDENTIAL_HINT: Record<StaffRole, string> = {
   lab: "Medical technology diploma or degree, and the lab you work at",
 };
 
-/** Portals an administrator may also open (the server lets admins stand in at these desks). */
-const ADMIN_STANDS_IN: readonly Role[] = ["pharmacy", "lab"];
+/** Administrators open every portal: they stand in at each desk and act for any patient. */
+const ADMIN_STANDS_IN: readonly Role[] = ["doctor", "pharmacy", "lab", "patient"];
 
 export function canEnter(assigned: readonly string[], requested: Role) {
   return assigned.includes(requested) || (assigned.includes("admin") && ADMIN_STANDS_IN.includes(requested));

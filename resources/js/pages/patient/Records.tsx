@@ -5,7 +5,7 @@ import { clinicDate, clinicTime } from "@/components/dashboard";
 import { AddVaccinationDialog, DeleteVaccinationButton, dueVaccinations, NextDose, VaccinationSource } from "@/components/vaccinations";
 import { bmiOf } from "@/lib/patient";
 import { toast } from "sonner";
-import { useUser } from "@/auth/AuthProvider";
+import { useActingPatient } from "@/lib/acting-patient";
 import { Card, PageHeader, Spinner } from "@/components/app-ui";
 import { bodyPartLabel, useBodyPartMap } from "@/components/body-part-select";
 import { Pagination } from "@/components/pagination";
@@ -64,8 +64,10 @@ const VISIT: Record<Appointment["status"], { label: string; badge: string }> = {
 const controlCls = "h-10 rounded-lg border border-border bg-card px-3 text-sm outline-none focus:ring-2 focus:ring-ring/40";
 
 export default function PatientRecords() {
-  const user = useUser();
-  const query = usePatient(user.id);
+  const acting = useActingPatient();
+  const patientId = acting.id ?? "";
+  const query = usePatient(acting.id);
+  const patientName = query.data?.name ?? "";
   const parts = useBodyPartMap();
   const [tab, setTab] = useState<Tab>("prescriptions");
   const [search, setSearch] = useState("");
@@ -123,7 +125,7 @@ export default function PatientRecords() {
     <>
       <PageHeader title="Medical Records" subtitle="Everything about your health in one place. Prescriptions and test reports are valid for 3 months; expired items stay for your history." />
 
-      {data && <HealthSummary patient={data} onVaccines={() => changeTab("vaccinations")} />}
+      {data && <HealthSummary patient={data} self={acting.self} onVaccines={() => changeTab("vaccinations")} />}
 
       <Card className="overflow-hidden p-0">
         {/* Tabs */}
@@ -310,13 +312,13 @@ export default function PatientRecords() {
                           <MobileMeta lines={[`Given ${fmtDay(v.administered_on)}`, v.provider || null]} />
                           {v.next_due_on && <p className="mt-1 text-xs md:hidden"><NextDose v={v} /></p>}
                         </div>
-                        <span className="md:hidden"><DeleteVaccinationButton patientId={user.id} v={v} /></span>
+                        <span className="md:hidden"><DeleteVaccinationButton patientId={patientId} v={v} /></span>
                       </div>
                     </td>
                     <td className="hidden whitespace-nowrap px-4 py-3 text-muted-foreground md:table-cell">{fmtDay(v.administered_on)}</td>
                     <td className="hidden whitespace-nowrap px-4 py-3 text-sm md:table-cell"><NextDose v={v} /></td>
                     <td className="hidden px-4 py-3 text-muted-foreground md:table-cell">{v.provider || "—"}</td>
-                    <td className="hidden px-4 py-3 text-right md:table-cell"><DeleteVaccinationButton patientId={user.id} v={v} /></td>
+                    <td className="hidden px-4 py-3 text-right md:table-cell"><DeleteVaccinationButton patientId={patientId} v={v} /></td>
                   </tr>
                 ))}
 
@@ -360,12 +362,12 @@ export default function PatientRecords() {
         </div>
       </Card>
 
-      {pass && <PrescriptionPass prescription={pass} patientName={user.name} onClose={() => setPass(null)} />}
+      {pass && <PrescriptionPass prescription={pass} patientName={patientName} onClose={() => setPass(null)} />}
       <RequestRenewalDialog prescription={renewing} onClose={() => setRenewing(null)} />
-      <PatientPrescription prescription={openRx} patientName={user.name} onClose={() => setOpenRx(null)} />
+      <PatientPrescription prescription={openRx} patientName={patientName} onClose={() => setOpenRx(null)} />
 
       <RecordDetailDialog detail={detail} onClose={() => setDetail(null)} />
-      <AddVaccinationDialog patientId={user.id} open={addingVaccine} onClose={() => setAddingVaccine(false)} self />
+      <AddVaccinationDialog patientId={patientId} open={addingVaccine} onClose={() => setAddingVaccine(false)} self={acting.self && !acting.onBehalf} />
     </>
   );
 }
@@ -407,7 +409,7 @@ function StatusBadge({ status, label }: { status: Status; label?: string }) {
 }
 
 /** The facts any clinician would want first, plus what is coming up. */
-function HealthSummary({ patient, onVaccines }: { patient: Patient; onVaccines: () => void }) {
+function HealthSummary({ patient, self, onVaccines }: { patient: Patient; /** The patient's own view (they can edit it). */ self: boolean; onVaccines: () => void }) {
   const p = patient.profile;
   const bmi = bmiOf(p);
   const due = dueVaccinations(patient.vaccinations, 60)[0];
@@ -424,10 +426,10 @@ function HealthSummary({ patient, onVaccines }: { patient: Patient; onVaccines: 
     <Card className="mb-6 overflow-hidden p-0">
       <div className="flex items-center justify-between gap-3 px-5 py-4">
         <div>
-          <h2 className="font-semibold">My health at a glance</h2>
+          <h2 className="font-semibold">{self ? "My health at a glance" : "Health at a glance"}</h2>
           <p className="text-xs text-muted-foreground">Shown to your doctors. Keep it up to date.</p>
         </div>
-        <Link to="/patient/profile" className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted"><Pencil className="h-4 w-4" /> Edit</Link>
+        {self && <Link to="/patient/profile" className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted"><Pencil className="h-4 w-4" /> Edit</Link>}
       </div>
       <div className="grid grid-cols-2 gap-px border-t border-border bg-border lg:grid-cols-3">
         {item(Droplet, "Blood group", p?.blood_group)}

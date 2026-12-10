@@ -3,6 +3,7 @@
 namespace Tests\Feature\Api;
 
 use App\Models\AccessLog;
+use App\Models\TestReport;
 use App\Models\User;
 use App\Support\SiteSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -111,6 +112,50 @@ class SiteSettingsTest extends TestCase
         $this->actingAs($this->admin)->deleteJson('/api/v1/admin/settings/logo')->assertOk()->assertJsonPath('data.logo_url', null);
         $this->getJson('/api/v1/site')->assertJsonPath('data.logo_url', null);
         $this->get('/api/v1/site/logo')->assertNotFound();
+    }
+
+    public function test_admin_uploads_the_report_signature_and_it_is_never_public(): void
+    {
+        $this->actingAs($this->admin)->putJson('/api/v1/admin/settings', [
+            'signatory_name' => 'Dr. Farhana Islam',
+            'signatory_title' => 'MBBS, M.Phil (Pathology) · Consultant Pathologist',
+        ])->assertOk()->assertJsonPath('data.signatory_name', 'Dr. Farhana Islam');
+
+        $preview = $this->actingAs($this->admin)
+            ->postJson('/api/v1/admin/settings/signature', ['file' => UploadedFile::fake()->image('sign.png', 400, 120)])
+            ->assertOk()->json('data.signature_preview');
+        $this->assertStringStartsWith('data:image/png;base64,', $preview);
+
+        // A signature could be copied onto forged reports: no public URL, not in the public settings.
+        $this->getJson('/api/v1/site')->assertOk()->assertJsonMissingPath('data.signature_preview')->assertJsonMissingPath('data.signature_url');
+        $this->get('/api/v1/site/signature')->assertNotFound();
+        $this->assertSame(0, substr_count($this->getJson('/api/v1/site')->getContent(), 'base64'));
+
+        $this->actingAs($this->admin)->deleteJson('/api/v1/admin/settings/signature')->assertOk()->assertJsonPath('data.signature_preview', null);
+    }
+
+    public function test_only_administrators_upload_the_signature_and_it_must_be_an_image(): void
+    {
+        $this->actingAs(User::factory()->lab()->create())
+            ->postJson('/api/v1/admin/settings/signature', ['file' => UploadedFile::fake()->image('sign.png', 400, 120)])->assertForbidden();
+
+        $svg = UploadedFile::fake()->createWithContent('sign.svg', '<svg xmlns="http://www.w3.org/2000/svg"></svg>');
+        $this->actingAs($this->admin)->postJson('/api/v1/admin/settings/signature', ['file' => $svg])
+            ->assertUnprocessable()->assertJsonValidationErrors('file');
+    }
+
+    public function test_the_lab_report_carries_the_signature_and_the_signatory(): void
+    {
+        $settings = app(SiteSettings::class);
+        $settings->update(['signatory_name' => 'Dr. Farhana Islam', 'signatory_title' => 'Consultant Pathologist']);
+        $this->actingAs($this->admin)->postJson('/api/v1/admin/settings/signature', ['file' => UploadedFile::fake()->image('sign.png', 400, 120)]);
+
+        $report = TestReport::factory()->create();
+        $html = view('pdf.test-report', ['report' => $report->load(TestReport::RESPONSE_RELATIONS), 'patient' => $report->patient, 'tz' => config('app.clinic_timezone')])->render();
+
+        $this->assertStringContainsString('Dr. Farhana Islam', $html);
+        $this->assertStringContainsString('Consultant Pathologist', $html);
+        $this->assertStringContainsString('class="signature" src="data:image/png;base64,', $html);
     }
 
     public function test_logo_must_be_a_raster_image_of_reasonable_size(): void

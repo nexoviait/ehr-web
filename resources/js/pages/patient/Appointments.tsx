@@ -2,6 +2,7 @@ import { useState } from "react";
 import { CalendarPlus, CalendarX2, Clock, Stethoscope, X } from "lucide-react";
 import { Card, PageHeader, Spinner } from "@/components/app-ui";
 import { BookingDialog } from "@/components/booking-dialog";
+import { useActingPatient } from "@/lib/acting-patient";
 import { Dialog } from "@/components/dialog";
 import { Pagination } from "@/components/pagination";
 import { useAppointments, useAppointmentStatus } from "@/hooks/queries";
@@ -36,11 +37,12 @@ export default function PatientAppointments() {
   const [booking, setBooking] = useState(false);
   const [cancelling, setCancelling] = useState<Appointment | null>(null);
 
-  const list = useAppointments({ ...TAB_QUERY[tab], as: "patient", page, per_page: 10 });
+  const acting = useActingPatient();
+  const list = useAppointments({ ...TAB_QUERY[tab], ...acting.scope, page, per_page: 10 });
   const counts: Record<Tab, number | undefined> = {
-    upcoming: useAppointments({ ...TAB_QUERY.upcoming, as: "patient", per_page: 1 }).data?.meta.total,
-    past: useAppointments({ ...TAB_QUERY.past, as: "patient", per_page: 1 }).data?.meta.total,
-    cancelled: useAppointments({ ...TAB_QUERY.cancelled, as: "patient", per_page: 1 }).data?.meta.total,
+    upcoming: useAppointments({ ...TAB_QUERY.upcoming, ...acting.scope, per_page: 1 }).data?.meta.total,
+    past: useAppointments({ ...TAB_QUERY.past, ...acting.scope, per_page: 1 }).data?.meta.total,
+    cancelled: useAppointments({ ...TAB_QUERY.cancelled, ...acting.scope, per_page: 1 }).data?.meta.total,
   };
   const changeStatus = useAppointmentStatus();
 
@@ -164,7 +166,7 @@ export default function PatientAppointments() {
         </div>
       </Card>
 
-      {booking && <BookingDialog open onClose={() => setBooking(false)} />}
+      {booking && <BookingDialog open onClose={() => setBooking(false)} patientId={acting.onBehalf ? acting.id ?? undefined : undefined} />}
 
       <Dialog
         open={!!cancelling}

@@ -48,8 +48,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('pharmacy-desk', fn (User $user): bool => $user->hasRole(Role::Pharmacy) || $user->hasRole(Role::Admin));
         // The lab desk: finding patients and entering results. Administrators can stand in.
         Gate::define('lab-desk', fn (User $user): bool => $user->hasRole(Role::Lab) || $user->hasRole(Role::Admin));
-        // A doctor's own practice (dashboard). Only doctors practise, so administrators don't stand in.
-        Gate::define('doctor-desk', fn (User $user): bool => $user->hasRole(Role::Doctor));
+        // The doctor's desk. Administrators stand in and see the whole clinic.
+        Gate::define('doctor-desk', fn (User $user): bool => $user->hasRole(Role::Doctor) || $user->hasRole(Role::Admin));
         // A doctor's schedule, leave and professional profile: the doctor or an administrator.
         Gate::define('manage-doctor-schedule', fn (User $user, User $doctor): bool => $user->hasRole(Role::Admin) || $user->is($doctor));
 

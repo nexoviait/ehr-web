@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Enums\Role;
 use App\Models\Prescription;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -58,6 +59,7 @@ class PrescriptionResource extends JsonResource
     private function revealsCode(Request $request): bool
     {
         return $this->revealCode
-            || in_array($request->user()?->getKey(), [$this->patient_id, $this->doctor_id], true);
+            || in_array($request->user()?->getKey(), [$this->patient_id, $this->doctor_id], true)
+            || (bool) $request->user()?->hasRole(Role::Admin);
     }
 }

@@ -11,6 +11,7 @@ import {
 } from "@/components/dashboard";
 import { RenewalQueue } from "@/components/renewal-queue";
 import { UserAvatar } from "@/components/user-avatar";
+import { useDoctorSide } from "@/lib/acting-patient";
 import { useAuth } from "@/auth/AuthProvider";
 import { useAppointments, useAppointmentStatus, useDoctorOverview, usePatients } from "@/hooks/queries";
 import { downloadReportPdf } from "@/lib/download";
@@ -23,14 +24,15 @@ import type { Appointment, DoctorOverview } from "@/types/api";
 /** The doctor's day: who is next, what waits for a decision, what was left open, and fresh lab results. */
 export default function DoctorDashboard() {
   const { user } = useAuth();
+  const clinic = useDoctorSide() === undefined;
   const overview = useDoctorOverview();
   const o = overview.data;
 
   return (
     <>
       <PageHeader
-        title={`${greeting()}, ${user?.name ?? "Doctor"}`}
-        subtitle={o ? daySummary(o) : "Your clinic today."}
+        title={clinic ? "Clinic overview" : `${greeting()}, ${user?.name ?? "Doctor"}`}
+        subtitle={o ? `${clinic ? "All doctors · " : ""}${daySummary(o)}` : "Your clinic today."}
         action={
           <div className="grid grid-cols-2 gap-2 sm:flex">
             <Link to="/doctor/prescribe" className={headerBtn.primary}>
@@ -57,7 +59,7 @@ export default function DoctorDashboard() {
             </KpiTile>
             <KpiTile label="Booking requests" value={o.pending_requests} hint={o.stale_requests ? `${o.stale_requests} past their time` : "Waiting for you to confirm"} icon={Inbox} tone={o.stale_requests ? "bad" : o.pending_requests ? "warn" : "neutral"} />
             <KpiTile label="Renewal requests" value={o.renewals_pending} hint="Patients asking for a refill" icon={RotateCw} tone={o.renewals_pending ? "warn" : "neutral"} />
-            <KpiTile label="Patients in care" value={o.patients} hint={`${o.prescriptions.today} Rx today · ${o.prescriptions.last_7_days} this week`} icon={Users} />
+            <KpiTile label={clinic ? "Patients" : "Patients in care"} value={o.patients} hint={`${o.prescriptions.today} Rx today · ${o.prescriptions.last_7_days} this week`} icon={Users} />
           </KpiRow>
 
           <NeedsAttention o={o} />
@@ -116,9 +118,10 @@ const PatientLink = ({ id, children = "Open 360°" }: { id: string; children?: R
 
 /** Visits from earlier days still marked confirmed, and requests whose time has gone by. */
 function NeedsAttention({ o }: { o: DoctorOverview }) {
+  const side = useDoctorSide();
   const status = useStatus();
-  const overdue = useAppointments({ status: ["confirmed"], as: "doctor", when: "past", per_page: 20 });
-  const stale = useAppointments({ status: ["requested"], as: "doctor", when: "past", per_page: 10 });
+  const overdue = useAppointments({ status: ["confirmed"], as: side, when: "past", per_page: 20 });
+  const stale = useAppointments({ status: ["requested"], as: side, when: "past", per_page: 10 });
   // Earlier today is still today's clinic; it lives in the schedule below.
   const open = (overdue.data?.data ?? []).filter((a) => clinicDay(a.scheduled_at) !== o.date);
   const late = stale.data?.data ?? [];
@@ -232,9 +235,10 @@ function TodaySchedule({ o }: { o: DoctorOverview }) {
 // ------------------------------------------------------------------ requests
 
 function Requests() {
+  const side = useDoctorSide();
   const [page, setPage] = useState(1);
   const status = useStatus();
-  const query = useAppointments({ status: ["requested"], as: "doctor", when: "upcoming", page, per_page: 5 });
+  const query = useAppointments({ status: ["requested"], as: side, when: "upcoming", page, per_page: 5 });
   const list = query.data?.data ?? [];
 
   return (
@@ -292,7 +296,8 @@ function WeekLoad({ o }: { o: DoctorOverview }) {
 }
 
 function ComingUp({ today }: { today: string }) {
-  const query = useAppointments({ status: ["confirmed"], as: "doctor", when: "upcoming", per_page: 20 });
+  const side = useDoctorSide();
+  const query = useAppointments({ status: ["confirmed"], as: side, when: "upcoming", per_page: 20 });
   const list = (query.data?.data ?? []).filter((a) => clinicDay(a.scheduled_at) !== today).slice(0, 5);
 
   return (
@@ -318,6 +323,7 @@ function ComingUp({ today }: { today: string }) {
 }
 
 function LabResults({ items }: { items: DoctorOverview["lab_results"] }) {
+  const own = useDoctorSide() !== undefined;
   const [busy, setBusy] = useState<string | null>(null);
   const download = async (id: string, no: string) => {
     setBusy(id);
@@ -326,9 +332,9 @@ function LabResults({ items }: { items: DoctorOverview["lab_results"] }) {
 
   return (
     <Card className="overflow-hidden p-0">
-      <CardHead title="New lab results" sub="Your patients, last 14 days" />
+      <CardHead title="New lab results" sub={`${own ? "Your patients" : "All patients"}, last 14 days`} />
       {items.length === 0 ? (
-        <p className="border-t border-border px-5 py-6 text-center text-sm text-muted-foreground">No new reports for your patients.</p>
+        <p className="border-t border-border px-5 py-6 text-center text-sm text-muted-foreground">{own ? "No new reports for your patients." : "No new lab reports."}</p>
       ) : (
         <ul className="divide-y divide-border border-t border-border">
           {items.map((r) => (
@@ -353,13 +359,14 @@ function LabResults({ items }: { items: DoctorOverview["lab_results"] }) {
 }
 
 function MyPatients() {
+  const own = useDoctorSide() !== undefined;
   const patients = usePatients({ per_page: 5 });
   const list = patients.data?.data ?? [];
   const total = patients.data?.meta.total ?? 0;
 
   return (
     <Card className="overflow-hidden p-0">
-      <CardHead title="My patients" sub={total ? `${total} in your care` : undefined} action={<Link to="/doctor/patients" className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline">All <ArrowRight className="h-3.5 w-3.5" /></Link>} />
+      <CardHead title={own ? "My patients" : "Patients"} sub={total ? (own ? `${total} in your care` : `${total} registered`) : undefined} action={<Link to="/doctor/patients" className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline">All <ArrowRight className="h-3.5 w-3.5" /></Link>} />
       {patients.isLoading ? <Spinner /> : list.length === 0 ? (
         <p className="flex items-center justify-center gap-2 border-t border-border px-5 py-6 text-center text-sm text-muted-foreground"><UserRound className="h-4 w-4" /> Patients appear once you confirm a visit or admin assigns them.</p>
       ) : (

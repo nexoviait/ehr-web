@@ -75,8 +75,79 @@ function PortalSwitcher({ portals, current }: { portals: Role[]; current: Role }
   );
 }
 
-export function AppShell({ nav, user, children, portals = [], current }: {
+/** A titled block of sidebar links (an administrator's sidebar has one per portal). */
+export type NavGroup = { label: string; items: NavItem[] };
+
+const OPEN_GROUPS_KEY = "ehr.sidebar-open";
+
+/**
+ * Every portal's pages in collapsible sections. The section holding the current page is always
+ * open; which other sections are open is remembered.
+ */
+function GroupedNav({ groups }: { groups: NavGroup[] }) {
+  const { pathname } = useLocation();
+  const [open, setOpen] = useState<string[]>(() => {
+    try { return JSON.parse(localStorage.getItem(OPEN_GROUPS_KEY) ?? "[]"); } catch { return []; }
+  });
+  const holds = (g: NavGroup) => g.items.some((n) => (n.exact ? pathname === n.to : pathname === n.to || pathname.startsWith(`${n.to}/`)));
+  const toggle = (label: string) => setOpen((o) => {
+    const next = o.includes(label) ? o.filter((l) => l !== label) : [...o, label];
+    localStorage.setItem(OPEN_GROUPS_KEY, JSON.stringify(next));
+    return next;
+  });
+
+  return (
+    // Scrolls with the wheel or touch; the bar itself stays hidden.
+    <nav className="-mx-2 mt-6 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-2 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="All portals">
+      {groups.map((g) => {
+        const active = holds(g);
+        const expanded = active || open.includes(g.label);
+        return (
+          <div key={g.label}>
+            <button
+              type="button"
+              onClick={() => toggle(g.label)}
+              aria-expanded={expanded}
+              disabled={active}
+              className={cn(
+                "flex w-full items-center justify-between rounded-lg px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground hover:text-foreground disabled:cursor-default",
+                active && "text-primary hover:text-primary",
+              )}
+            >
+              {g.label}
+              {!active && <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", expanded && "rotate-180")} aria-hidden />}
+            </button>
+            {expanded && (
+              <div className="mb-1 flex flex-col gap-0.5">
+                {g.items.map((n) => (
+                  <NavLink
+                    key={n.to}
+                    to={n.to}
+                    end={!!n.exact}
+                    className={({ isActive }) =>
+                      cn(
+                        "flex items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
+                        isActive && "!bg-sidebar-accent !text-sidebar-accent-foreground font-semibold",
+                      )
+                    }
+                  >
+                    <n.icon className="h-4 w-4" />
+                    {n.label}
+                  </NavLink>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </nav>
+  );
+}
+
+export function AppShell({ nav, groups, user, children, portals = [], current }: {
   nav: NavItem[];
+  /** Replaces the sidebar with every portal's pages, in sections (administrators). The bottom bar keeps `nav`. */
+  groups?: NavGroup[];
   user: { id?: string; name: string; role: string; avatar?: string | null };
   children: ReactNode;
   /** Portals this account can open; the switcher shows when there is more than one. */
@@ -90,6 +161,7 @@ export function AppShell({ nav, user, children, portals = [], current }: {
     <div className="min-h-screen bg-background">
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-sidebar-border bg-sidebar p-5 lg:flex">
         <Logo compact />
+        {groups ? <GroupedNav groups={groups} /> : (
         <nav className="mt-10 flex flex-1 flex-col gap-1">
           {nav.map((n) => (
             <NavLink
@@ -108,7 +180,8 @@ export function AppShell({ nav, user, children, portals = [], current }: {
             </NavLink>
           ))}
         </nav>
-        {(site?.help_desk_title || site?.help_desk_phone) && (
+        )}
+        {!groups && (site?.help_desk_title || site?.help_desk_phone) && (
           <div className="rounded-2xl bg-gradient-primary p-4 text-primary-foreground">
             <p className="text-xs font-semibold uppercase tracking-wider opacity-80">Help desk</p>
             {site.help_desk_title && <p className="mt-1 text-sm font-semibold">{site.help_desk_title}</p>}
@@ -132,7 +205,8 @@ export function AppShell({ nav, user, children, portals = [], current }: {
           <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-8">
             <div className="lg:hidden"><Logo compact /></div>
             <div className="ml-auto flex items-center gap-2 sm:gap-3">
-              {current && portals.length > 1 && <PortalSwitcher portals={portals} current={current} />}
+              {/* With every portal in the sidebar, the switcher is only needed on small screens. */}
+              {current && portals.length > 1 && <div className={cn(groups && "lg:hidden")}><PortalSwitcher portals={portals} current={current} /></div>}
               <NotificationBell />
               <div className="flex items-center gap-3">
                 <UserAvatar name={user.name} url={user.avatar} seed={user.id} />

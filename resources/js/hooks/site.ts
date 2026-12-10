@@ -26,12 +26,15 @@ function useSettingsMutation<T>(fn: (v: T) => Promise<SiteSettings>, success: st
 export const useSaveSettings = () =>
   useSettingsMutation((v: Partial<SiteSettings>) => api.put<Wrapped<SiteSettings>>("/admin/settings", v).then((r) => r.data.data), "Settings saved", true);
 
+/** Uploadable images: the logo and favicon are public; the report signature is not. */
+export type BrandAsset = "logo" | "favicon" | "signature";
+
 export const useUploadBrandAsset = () =>
-  useSettingsMutation((v: { kind: "logo" | "favicon"; file: File }) => {
+  useSettingsMutation((v: { kind: BrandAsset; file: File }) => {
     const body = new FormData();
     body.append("file", v.file);
     return api.post<Wrapped<SiteSettings>>(`/admin/settings/${v.kind}`, body).then((r) => r.data.data);
   }, "Image updated", true);
 
 export const useRemoveBrandAsset = () =>
-  useSettingsMutation((kind: "logo" | "favicon") => api.delete<Wrapped<SiteSettings>>(`/admin/settings/${kind}`).then((r) => r.data.data), "Image removed");
+  useSettingsMutation((kind: BrandAsset) => api.delete<Wrapped<SiteSettings>>(`/admin/settings/${kind}`).then((r) => r.data.data), "Image removed");

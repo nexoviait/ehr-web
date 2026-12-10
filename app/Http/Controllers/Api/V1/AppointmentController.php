@@ -31,6 +31,8 @@ class AppointmentController extends Controller
             'status.*' => [Rule::enum(AppointmentStatus::class)],
             // Narrow to one side of the visit, e.g. a doctor who is also an administrator.
             'as' => ['sometimes', Rule::in(['doctor', 'patient'])],
+            // One patient's visits (narrows what the caller may see; never widens it).
+            'patient_id' => ['sometimes', 'uuid'],
             // upcoming: not yet started, soonest first. past: already happened, most recent first.
             'when' => ['sometimes', Rule::in(['upcoming', 'past'])],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
@@ -40,6 +42,7 @@ class AppointmentController extends Controller
         $appointments = Appointment::query()
             ->visibleTo($request->user())
             ->when($filters['as'] ?? null, fn ($q, string $side) => $q->where("{$side}_id", $request->user()->getKey()))
+            ->when($filters['patient_id'] ?? null, fn ($q, string $patientId) => $q->where('patient_id', $patientId))
             ->when($filters['status'] ?? null, fn ($q, array $statuses) => $q->whereIn('status', $statuses))
             ->when($when === 'upcoming', fn ($q) => $q->where('scheduled_at', '>=', now())->oldest('scheduled_at'))
             ->when($when === 'past', fn ($q) => $q->where('scheduled_at', '<', now()))
@@ -54,7 +57,7 @@ class AppointmentController extends Controller
     /** Book an appointment in one of the doctor's free slots (patients only). */
     public function store(StoreAppointmentRequest $request, BookAppointment $book): JsonResponse
     {
-        $appointment = $book->handle($request->user(), $request->validated());
+        $appointment = $book->handle($request->patient(), $request->validated());
 
         return (new AppointmentResource($appointment))->response()->setStatusCode(201);
     }

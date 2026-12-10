@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
-import { Building2, ImageUp, LifeBuoy, Loader2, LogIn, Palette, Trash2, Upload } from "lucide-react";
+import { Building2, ImageUp, LifeBuoy, Loader2, LogIn, Palette, PenLine, Trash2, Upload } from "lucide-react";
 import { Card, PageHeader, Spinner } from "@/components/app-ui";
 import { CardHead } from "@/components/dashboard";
 import { BrandLogo } from "@/components/site";
-import { useAdminSettings, useRemoveBrandAsset, useSaveSettings, useUploadBrandAsset } from "@/hooks/site";
+import { useAdminSettings, useRemoveBrandAsset, useSaveSettings, useUploadBrandAsset, type BrandAsset } from "@/hooks/site";
 import { focusFirstError, parseFormError, type FieldErrors } from "@/lib/form-errors";
 import { cn } from "@/lib/utils";
 import type { SiteSettings } from "@/types/api";
 
-type TextKey = Exclude<keyof SiteSettings, "logo_url" | "favicon_url">;
+type TextKey = Exclude<keyof SiteSettings, "logo_url" | "favicon_url" | "signature_preview">;
 type Values = Record<TextKey, string>;
 
 const fieldCls = "h-11 w-full rounded-xl border border-border bg-card px-3.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-ring/30 aria-[invalid=true]:border-destructive";
@@ -30,14 +30,17 @@ const FIELDS: Record<TextKey, { label: string; max: number; hint?: string; place
   clinic_tagline: { label: "Subtitle on documents", max: 120, placeholder: "Diagnostic & Pathology Laboratory" },
   clinic_licence: { label: "Licence / registration", max: 120, placeholder: "DGHS Licence No. …" },
   receipt_footer: { label: "Receipt footer", max: 200, placeholder: "Thank you. Get well soon!" },
-  report_footer: { label: "Lab report footer note", max: 300, multiline: true, hint: "Optional. Added to the small print at the bottom of every lab report." },
+  report_footer: { label: "Lab report footer note", max: 300, multiline: true, hint: "Optional. Printed in small type at the bottom of every lab report page." },
+  signatory_name: { label: "Signatory name", max: 120, placeholder: "Dr. Farhana Islam", hint: "Printed under the signature, e.g. the consultant pathologist." },
+  signatory_title: { label: "Qualifications and designation", max: 200, placeholder: "MBBS, M.Phil (Pathology), Consultant Pathologist" },
 };
 
-const SECTIONS: { id: string; title: string; sub: string; icon: typeof Palette; keys: TextKey[]; extra?: "branding" }[] = [
+const SECTIONS: { id: string; title: string; sub: string; icon: typeof Palette; keys: TextKey[]; extra?: "branding" | "signature" }[] = [
   { id: "branding", title: "Branding", sub: "Name, logo and browser icon", icon: Palette, keys: ["site_name", "site_tagline"], extra: "branding" },
   { id: "signin", title: "Sign-in page", sub: "What people read before they sign in", icon: LogIn, keys: ["login_headline", "login_subtitle"] },
   { id: "contact", title: "Contact and help desk", sub: "Shown in the app and printed on documents", icon: LifeBuoy, keys: ["help_desk_title", "help_desk_phone", "phone", "email", "website", "address"] },
   { id: "documents", title: "Documents", sub: "Letterhead and footers of PDFs", icon: Building2, keys: ["clinic_name", "clinic_tagline", "clinic_licence", "receipt_footer", "report_footer"] },
+  { id: "signature", title: "Report signature", sub: "Who signs lab reports, and their signature", icon: PenLine, keys: ["signatory_name", "signatory_title"], extra: "signature" },
 ];
 
 const toValues = (s: SiteSettings): Values =>
@@ -108,6 +111,7 @@ function SettingsForm({ initial }: { initial: SiteSettings }) {
             <CardHead title={s.title} sub={s.sub} />
             <div className="space-y-6 border-t border-border p-5">
               {s.extra === "branding" && <BrandAssets settings={initial} />}
+              {s.extra === "signature" && <SignatureAsset settings={initial} name={values.signatory_name} title={values.signatory_title} />}
               <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                 {s.keys.map((k) => (
                   <TextField key={k} name={k} value={values[k]} onChange={onChange} error={errors[k]} />
@@ -121,7 +125,7 @@ function SettingsForm({ initial }: { initial: SiteSettings }) {
       {/* Save bar: stays in reach while scrolling, above the phone tab bar. */}
       <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-10 flex flex-col gap-2 rounded-2xl border border-border bg-card/95 p-3 shadow-soft backdrop-blur sm:flex-row sm:items-center lg:bottom-4">
         <p className={cn("flex-1 text-sm", dirty.length ? "font-medium text-amber-700" : "text-muted-foreground")}>
-          {dirty.length ? `${dirty.length} unsaved ${dirty.length === 1 ? "change" : "changes"}` : "All changes saved. Logo and favicon save as soon as you upload them."}
+          {dirty.length ? `${dirty.length} unsaved ${dirty.length === 1 ? "change" : "changes"}` : "All changes saved. Images save as soon as you upload them."}
         </p>
         <div className="grid grid-cols-2 gap-2 sm:flex">
           <button type="button" disabled={!dirty.length || save.isPending} onClick={() => { setValues(saved); setErrors({}); }} className="h-10 rounded-xl border border-border px-4 text-sm font-medium hover:bg-muted disabled:opacity-50">Discard</button>
@@ -190,7 +194,37 @@ function BrandAssets({ settings }: { settings: SiteSettings }) {
   );
 }
 
-function AssetPicker({ kind, title, url, accept, hint, preview }: { kind: "logo" | "favicon"; title: string; url: string | null; accept: string; hint: string; preview: ReactNode }) {
+// ------------------------------------------------------------------ report signature
+
+/** The signature printed on lab reports, previewed as it will appear above the signatory's name. */
+function SignatureAsset({ settings, name, title }: { settings: SiteSettings; name: string; title: string }) {
+  const image = settings.signature_preview ?? null;
+  return (
+    <AssetPicker
+      kind="signature"
+      title="Signature"
+      url={image}
+      accept="image/png,image/jpeg,image/webp"
+      hint="PNG, JPG or WebP, up to 1 MB. Sign in dark ink on white paper and scan it, or use a transparent PNG. It is never shown on the website, only printed on lab reports."
+      preview={
+        <div className="flex justify-end rounded-xl border border-border bg-white px-5 py-4 text-right text-zinc-900">
+          <div className="w-64">
+            <div className="flex h-14 items-end justify-end">
+              {image ? <img src={image} alt="Signature" className="max-h-14 max-w-full object-contain" /> : <span className="text-xs text-zinc-400">No signature uploaded</span>}
+            </div>
+            <div className="mt-1 border-t border-zinc-400 pt-1 text-xs">
+              <p className="font-semibold">{name.trim() || "Signatory name"}</p>
+              {title.trim() && <p className="text-zinc-500">{title.trim()}</p>}
+              <p className="text-zinc-500">Authorised signatory</p>
+            </div>
+          </div>
+        </div>
+      }
+    />
+  );
+}
+
+function AssetPicker({ kind, title, url, accept, hint, preview }: { kind: BrandAsset; title: string; url: string | null; accept: string; hint: string; preview: ReactNode }) {
   const upload = useUploadBrandAsset();
   const remove = useRemoveBrandAsset();
   const input = useRef<HTMLInputElement>(null);
@@ -209,7 +243,9 @@ function AssetPicker({ kind, title, url, accept, hint, preview }: { kind: "logo"
     <div className="rounded-xl border border-border p-4">
       <div className="mb-3 flex items-center justify-between gap-2">
         <p className="flex items-center gap-2 text-sm font-medium"><ImageUp className="h-4 w-4 text-muted-foreground" aria-hidden />{title}</p>
-        {url ? <span className="text-xs font-medium text-emerald-700">Custom</span> : <span className="text-xs text-muted-foreground">Default</span>}
+        {url
+          ? <span className="text-xs font-medium text-emerald-700">{kind === "signature" ? "Uploaded" : "Custom"}</span>
+          : <span className="text-xs text-muted-foreground">{kind === "signature" ? "Not uploaded" : "Default"}</span>}
       </div>
       {preview}
       <div className="mt-3 flex flex-wrap gap-2">

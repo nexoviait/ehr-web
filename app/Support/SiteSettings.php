@@ -18,8 +18,8 @@ final class SiteSettings
 
     public const DISK = 'local';
 
-    /** Uploadable images. */
-    public const ASSETS = ['logo', 'favicon'];
+    /** Uploadable images. The signature is private: it is only ever embedded in generated reports. */
+    public const ASSETS = ['logo', 'favicon', 'signature'];
 
     /** @return array<string, array{0: mixed, 1: list<string>}> key => [default, validation rules] */
     public static function fields(): array
@@ -43,6 +43,9 @@ final class SiteSettings
             'website' => [$clinic['website'] ?? null, ['nullable', 'url:http,https', 'max:200']],
             'receipt_footer' => ['Thank you. Get well soon!', ['nullable', 'string', 'max:200']],
             'report_footer' => [null, ['nullable', 'string', 'max:300']],
+            // Who signs lab reports (shown under the uploaded signature).
+            'signatory_name' => [null, ['nullable', 'string', 'max:120']],
+            'signatory_title' => [null, ['nullable', 'string', 'max:200']],
         ];
     }
 
@@ -86,6 +89,12 @@ final class SiteSettings
         }
 
         return $out + ['logo_url' => $this->url('logo'), 'favicon_url' => $this->url('favicon')];
+    }
+
+    /** What administrators edit: everything public plus a preview of the private signature. */
+    public function forAdmin(): array
+    {
+        return $this->all() + ['signature_preview' => $this->dataUri('signature')];
     }
 
     /** Save the given keys (unknown keys are ignored); empty values are saved as empty. */
@@ -137,11 +146,17 @@ final class SiteSettings
         return $path ? route('api.v1.site.asset', ['kind' => $kind]).'?v='.substr(md5($path), 0, 10) : null;
     }
 
+    /** An uploaded image as a data: URI (embedded in PDFs and previews; never served by URL). */
+    public function dataUri(string $kind): ?string
+    {
+        $asset = $this->asset($kind);
+
+        return $asset ? 'data:'.$asset['mime'].';base64,'.base64_encode((string) Storage::disk(self::DISK)->get($asset['path'])) : null;
+    }
+
     /** The letterhead for PDFs (lab reports, receipts, sales reports). */
     public function clinic(): array
     {
-        $logo = $this->asset('logo');
-
         return [
             'name' => $this->get('clinic_name') ?? $this->get('site_name'),
             'tagline' => $this->get('clinic_tagline'),
@@ -151,7 +166,10 @@ final class SiteSettings
             'email' => $this->get('email'),
             'website' => $this->get('website'),
             // Embedded as data so the PDF renderer needs no network or file access.
-            'logo' => $logo ? 'data:'.$logo['mime'].';base64,'.base64_encode((string) Storage::disk(self::DISK)->get($logo['path'])) : null,
+            'logo' => $this->dataUri('logo'),
+            'signature' => $this->dataUri('signature'),
+            'signatory_name' => $this->get('signatory_name'),
+            'signatory_title' => $this->get('signatory_title'),
         ];
     }
 

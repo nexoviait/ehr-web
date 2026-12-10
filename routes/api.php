@@ -51,6 +51,7 @@ use App\Http\Controllers\Api\V1\TestReportFileController;
 use App\Http\Controllers\Api\V1\TestReportPdfController;
 use App\Http\Controllers\Api\V1\UserAvatarController;
 use App\Http\Controllers\Api\V1\VaccinationController;
+use App\Support\SiteSettings;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -182,8 +183,8 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             Route::get('audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
             Route::get('settings', [SettingsController::class, 'show'])->name('settings.show');
             Route::put('settings', [SettingsController::class, 'update'])->name('settings.update');
-            Route::post('settings/{kind}', [SettingsController::class, 'upload'])->whereIn('kind', ['logo', 'favicon'])->name('settings.upload');
-            Route::delete('settings/{kind}', [SettingsController::class, 'destroy'])->whereIn('kind', ['logo', 'favicon'])->name('settings.destroy');
+            Route::post('settings/{kind}', [SettingsController::class, 'upload'])->whereIn('kind', SiteSettings::ASSETS)->name('settings.upload');
+            Route::delete('settings/{kind}', [SettingsController::class, 'destroy'])->whereIn('kind', SiteSettings::ASSETS)->name('settings.destroy');
         });
     });
 });

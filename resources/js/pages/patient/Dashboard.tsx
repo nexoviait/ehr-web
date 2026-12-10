@@ -11,6 +11,7 @@ import { RecentRecords } from "@/components/recent-records";
 import { dueVaccinations, NextDose } from "@/components/vaccinations";
 import { fmtClinicDay } from "@/components/validity-badge";
 import { useAppointments, usePatient } from "@/hooks/queries";
+import { useActingPatient } from "@/lib/acting-patient";
 import { cn } from "@/lib/utils";
 import type { Prescription, TestReport } from "@/types/api";
 
@@ -21,11 +22,13 @@ const daysLeft = (rx: Prescription) => Math.max(0, Math.ceil((new Date(rx.expire
 /** The patient's own health at a glance: next visit, medicines to collect, results and profile. */
 export default function PatientDashboard() {
   const user = useUser();
+  const acting = useActingPatient();
   // Only visits that have not started yet; the API returns them soonest first.
-  const upcoming = useAppointments({ status: ["requested", "confirmed"], as: "patient", when: "upcoming", per_page: 4 });
-  const record = usePatient(user.id);
+  const upcoming = useAppointments({ status: ["requested", "confirmed"], ...acting.scope, when: "upcoming", per_page: 4 });
+  const record = usePatient(acting.id);
   const data = record.data;
-  const profile = data?.profile ?? user.profile;
+  const profile = data?.profile ?? (acting.self ? user.profile : null);
+  const name = acting.self ? user.name : data?.name ?? "Patient";
 
   const prescriptions = data?.prescriptions ?? [];
   const reports = data?.test_reports ?? [];
@@ -40,12 +43,12 @@ export default function PatientDashboard() {
   return (
     <>
       <PageHeader
-        title={`${greeting()}, ${user.name}`}
+        title={acting.self ? `${greeting()}, ${name}` : name}
         subtitle={`${longDay()}${next ? ` · next visit ${clinicDate(next.scheduled_at)}` : ""}`}
         action={
           <div className="grid grid-cols-2 gap-2 sm:flex">
             <Link to="/patient/appointments" className={headerBtn.primary}><CalendarPlus className="h-4 w-4" /> Book appointment</Link>
-            <Link to="/patient/records" className={headerBtn.secondary}><FileText className="h-4 w-4" /> My records</Link>
+            <Link to="/patient/records" className={headerBtn.secondary}><FileText className="h-4 w-4" /> {acting.self ? "My records" : "Records"}</Link>
           </div>
         }
       />
@@ -143,7 +146,7 @@ export default function PatientDashboard() {
             ))}
           </ListCard>
 
-          <RecentRecords prescriptions={prescriptions} reports={reports} notes={data?.records} patientName={user.name} loading={record.isLoading} />
+          <RecentRecords prescriptions={prescriptions} reports={reports} notes={data?.records} patientName={name} loading={record.isLoading} />
         </>}
         side={<>
           {record.isLoading ? <Card><Spinner /></Card> : <BodyMap compact records={data?.records} reports={reports} />}
