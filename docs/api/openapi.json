@@ -557,6 +557,73 @@
                 }
             }
         },
+        "/account": {
+            "delete": {
+                "operationId": "v1.account.destroy",
+                "description": "Confirm with the account's password. Name, email, password, profile, photo and every\nsign-in are erased at once and the email can be registered again. Medical records the\nclinic must keep by law (records, prescriptions, lab reports, vaccinations, past visits)\nstay, no longer linked to a name. Upcoming appointments are cancelled. This cannot be undone.\n\nStaff accounts (doctor, pharmacy, lab, admin) get `403`: an administrator closes them.",
+                "summary": "Permanently delete the signed-in account (patients only)",
+                "tags": [
+                    "Account"
+                ],
+                "parameters": [
+                    {
+                        "name": "password",
+                        "in": "query",
+                        "required": true,
+                        "description": "The account's current password. @example secret-pass-123",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Your account has been deleted."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/notifications": {
             "get": {
                 "operationId": "v1.notifications.index",
@@ -1640,6 +1707,58 @@
                                 }
                             }
                         }
+                    }
+                },
+                "security": []
+            }
+        },
+        "/site/app-logo": {
+            "get": {
+                "operationId": "v1.site.app-logo",
+                "description": "Made from the logo uploaded in Settings: centred on a white square, never cropped.\n`404` until a logo is uploaded.",
+                "summary": "The app logo as a 512 \u00d7 512 PNG (store listings, app icon). No sign-in needed",
+                "tags": [
+                    "Site and reference data"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "image/png": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Content-Disposition": {
+                                "schema": {
+                                    "type": "string",
+                                    "const": "inline; filename=\"app-logo-512.png\""
+                                }
+                            },
+                            "Cache-Control": {
+                                "schema": {
+                                    "type": "string",
+                                    "const": "public, max-age=3600"
+                                }
+                            },
+                            "X-Content-Type-Options": {
+                                "schema": {
+                                    "type": "string",
+                                    "const": "nosniff"
+                                }
+                            },
+                            "Content-Security-Policy": {
+                                "schema": {
+                                    "type": "string",
+                                    "const": "default-src 'none'"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
                     }
                 },
                 "security": []

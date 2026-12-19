@@ -1,6 +1,8 @@
 import { useId, useState, type InputHTMLAttributes, type ReactNode, type Ref } from "react";
 import { Activity, AlertCircle, CalendarCheck, CheckCircle2, FileHeart, Headphones, Lock, ShieldCheck, type LucideIcon } from "lucide-react";
+import { Link } from "react-router-dom";
 import { BrandLogo } from "@/components/site";
+import { publicLinks } from "@/components/public-page";
 import { useSite } from "@/hooks/site";
 import { cn } from "@/lib/utils";
 
@@ -72,6 +74,9 @@ export function AuthLayout({ children }: { children: ReactNode }) {
           <p className="mt-8 flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
             <Lock className="h-3.5 w-3.5" aria-hidden /> Encrypted connection · Every access is logged
           </p>
+          <nav className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+            {publicLinks.map((l) => <Link key={l.to} to={l.to} className="hover:text-foreground">{l.label}</Link>)}
+          </nav>
         </div>
       </main>
 

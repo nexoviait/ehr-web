@@ -3,6 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="google-site-verification" content="epvCL3f1M4qsnKjFQ5Ds1gEiV6_JPB6tmgyCZIqjsQo" />
 @php($site = app(\App\Support\SiteSettings::class))
     <meta name="description" content="{{ $site->get('site_tagline') ?? 'Connected health records, appointments, prescriptions and pharmacy dispensing.' }}">
     <title>{{ $site->get('site_name') }}</title>

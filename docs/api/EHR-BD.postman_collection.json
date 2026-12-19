@@ -353,6 +353,36 @@
             "name": "Account",
             "item": [
                 {
+                    "name": "Permanently delete the signed-in account (patients only)",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/account",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "account"
+                            ],
+                            "query": [
+                                {
+                                    "key": "password",
+                                    "value": "{{password}}",
+                                    "description": "Required. The account's current password. @example secret-pass-123",
+                                    "disabled": false
+                                }
+                            ]
+                        },
+                        "description": "Permanently delete the signed-in account (patients only)\n\nConfirm with the account's password. Name, email, password, profile, photo and every\nsign-in are erased at once and the email can be registered again. Medical records the\nclinic must keep by law (records, prescriptions, lab reports, vaccinations, past visits)\nstay, no longer linked to a name. Upcoming appointments are cancelled. This cannot be undone.\n\nStaff accounts (doctor, pharmacy, lab, admin) get `403`: an administrator closes them.\n\nNeeds a bearer token."
+                    }
+                },
+                {
                     "name": "PUT /doctors/{doctor}/profile — an administrator (or the doctor) edits it",
                     "request": {
                         "method": "PUT",
@@ -521,7 +551,7 @@
                         "description": "Update the caller's own personal, medical and emergency-contact details\n\n\n\nNeeds a bearer token.",
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"full_name\": \"\",\n    \"phone\": \"+8801711000000\",\n    \"date_of_birth\": \"2026-12-11\",\n    \"blood_group\": \"\",\n    \"allergies\": \"\",\n    \"gender\": \"\",\n    \"address\": \"\",\n    \"nid_number\": \"\",\n    \"emergency_contact_name\": \"\",\n    \"emergency_contact_phone\": \"\",\n    \"height_cm\": 0,\n    \"weight_kg\": 0,\n    \"occupation\": \"\",\n    \"marital_status\": \"\",\n    \"chronic_conditions\": \"\",\n    \"current_medications\": \"\"\n}",
+                            "raw": "{\n    \"full_name\": \"\",\n    \"phone\": \"+8801711000000\",\n    \"date_of_birth\": \"2026-12-20\",\n    \"blood_group\": \"\",\n    \"allergies\": \"\",\n    \"gender\": \"\",\n    \"address\": \"\",\n    \"nid_number\": \"\",\n    \"emergency_contact_name\": \"\",\n    \"emergency_contact_phone\": \"\",\n    \"height_cm\": 0,\n    \"weight_kg\": 0,\n    \"occupation\": \"\",\n    \"marital_status\": \"\",\n    \"chronic_conditions\": \"\",\n    \"current_medications\": \"\"\n}",
                             "options": {
                                 "raw": {
                                     "language": "json"
@@ -860,6 +890,32 @@
                     }
                 },
                 {
+                    "name": "The app logo as a 512 × 512 PNG (store listings, app icon). No sign-in needed",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/site/app-logo",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "site",
+                                "app-logo"
+                            ]
+                        },
+                        "description": "The app logo as a 512 × 512 PNG (store listings, app icon). No sign-in needed\n\nMade from the logo uploaded in Settings: centred on a white square, never cropped.\n`404` until a logo is uploaded.\n\nNo sign-in needed.",
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    }
+                },
+                {
                     "name": "The uploaded logo or favicon image. No sign-in needed",
                     "request": {
                         "method": "GET",
@@ -965,7 +1021,7 @@
                             "query": [
                                 {
                                     "key": "date",
-                                    "value": "2026-12-11",
+                                    "value": "2026-12-20",
                                     "description": "Required.",
                                     "disabled": false
                                 }
@@ -1170,7 +1226,7 @@
                         "description": "Add leave; those days can't be booked\n\n\n\nNeeds a bearer token.",
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"starts_on\": \"2026-12-11\",\n    \"ends_on\": \"2026-12-11\",\n    \"reason\": \"Fever and cough for 3 days\"\n}",
+                            "raw": "{\n    \"starts_on\": \"2026-12-20\",\n    \"ends_on\": \"2026-12-20\",\n    \"reason\": \"Fever and cough for 3 days\"\n}",
                             "options": {
                                 "raw": {
                                     "language": "json"
@@ -1301,7 +1357,7 @@
                         "description": "Book an appointment in one of the doctor's free slots (patients only)\n\n\n\nNeeds a bearer token.",
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"patient_id\": \"\",\n    \"doctor_id\": \"\",\n    \"scheduled_at\": \"2026-12-12T04:00:00+00:00\",\n    \"reason\": \"Fever and cough for 3 days\"\n}",
+                            "raw": "{\n    \"patient_id\": \"\",\n    \"doctor_id\": \"\",\n    \"scheduled_at\": \"2026-12-21T04:00:00+00:00\",\n    \"reason\": \"Fever and cough for 3 days\"\n}",
                             "options": {
                                 "raw": {
                                     "language": "json"
@@ -1603,7 +1659,7 @@
                                 {
                                     "key": "reported_on",
                                     "type": "text",
-                                    "value": "2026-12-11",
+                                    "value": "2026-12-20",
                                     "description": "",
                                     "disabled": false
                                 },
@@ -1725,7 +1781,7 @@
                         "description": "Record a vaccination (the patient's doctor, or the patient as self-reported)\n\n\n\nNeeds a bearer token.",
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"vaccine\": \"Hepatitis B\",\n    \"administered_on\": \"2026-12-11\",\n    \"dose\": \"\",\n    \"next_due_on\": \"2026-12-11\",\n    \"provider\": \"\"\n}",
+                            "raw": "{\n    \"vaccine\": \"Hepatitis B\",\n    \"administered_on\": \"2026-12-20\",\n    \"dose\": \"\",\n    \"next_due_on\": \"2026-12-20\",\n    \"provider\": \"\"\n}",
                             "options": {
                                 "raw": {
                                     "language": "json"
@@ -2497,13 +2553,13 @@
                                 },
                                 {
                                     "key": "from",
-                                    "value": "2026-12-11",
+                                    "value": "2026-12-20",
                                     "description": "",
                                     "disabled": true
                                 },
                                 {
                                     "key": "to",
-                                    "value": "2026-12-11",
+                                    "value": "2026-12-20",
                                     "description": "",
                                     "disabled": true
                                 },
@@ -2545,7 +2601,7 @@
                         "description": "Receive a delivery: creates stock batches and ledger entries\n\n\n\nNeeds a bearer token.",
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"supplier_id\": \"\",\n    \"invoice_no\": \"\",\n    \"purchased_on\": \"2026-12-11\",\n    \"notes\": \"\",\n    \"items\": [\n        {\n            \"medicine_id\": \"\",\n            \"batch_no\": \"\",\n            \"expires_on\": \"2026-12-11\",\n            \"quantity\": 1,\n            \"unit_cost\": 0,\n            \"sale_price\": 0\n        }\n    ]\n}",
+                            "raw": "{\n    \"supplier_id\": \"\",\n    \"invoice_no\": \"\",\n    \"purchased_on\": \"2026-12-20\",\n    \"notes\": \"\",\n    \"items\": [\n        {\n            \"medicine_id\": \"\",\n            \"batch_no\": \"\",\n            \"expires_on\": \"2026-12-20\",\n            \"quantity\": 1,\n            \"unit_cost\": 0,\n            \"sale_price\": 0\n        }\n    ]\n}",
                             "options": {
                                 "raw": {
                                     "language": "json"
@@ -2608,13 +2664,13 @@
                             "query": [
                                 {
                                     "key": "from",
-                                    "value": "2026-12-11",
+                                    "value": "2026-12-20",
                                     "description": "",
                                     "disabled": true
                                 },
                                 {
                                     "key": "to",
-                                    "value": "2026-12-11",
+                                    "value": "2026-12-20",
                                     "description": "",
                                     "disabled": true
                                 },
@@ -2707,13 +2763,13 @@
                                 },
                                 {
                                     "key": "from",
-                                    "value": "2026-12-11",
+                                    "value": "2026-12-20",
                                     "description": "",
                                     "disabled": true
                                 },
                                 {
                                     "key": "to",
-                                    "value": "2026-12-11",
+                                    "value": "2026-12-20",
                                     "description": "",
                                     "disabled": true
                                 },
@@ -2948,13 +3004,13 @@
                                 },
                                 {
                                     "key": "from",
-                                    "value": "2026-12-11",
+                                    "value": "2026-12-20",
                                     "description": "",
                                     "disabled": true
                                 },
                                 {
                                     "key": "to",
-                                    "value": "2026-12-11",
+                                    "value": "2026-12-20",
                                     "description": "",
                                     "disabled": true
                                 },
@@ -3125,13 +3181,13 @@
                                 },
                                 {
                                     "key": "from",
-                                    "value": "2026-12-11",
+                                    "value": "2026-12-20",
                                     "description": "",
                                     "disabled": true
                                 },
                                 {
                                     "key": "to",
-                                    "value": "2026-12-11",
+                                    "value": "2026-12-20",
                                     "description": "",
                                     "disabled": true
                                 },

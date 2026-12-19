@@ -3,6 +3,36 @@
 Base URL: `https://ehr.bestdiagnostic.com.bd/api/v1`. Full reference: `EHR-BD-API-Guide.pdf`,
 `openapi.json` and the Postman collection in this folder.
 
+## 2026-12-19
+
+No breaking changes. Adds what Google Play and the App Store ask for: in-app account deletion and
+public links for the store listing.
+
+### Delete account
+
+| Endpoint | Change |
+|---|---|
+| `DELETE /account` | **New.** Body `{ "password": "…" }`. Permanently deletes the signed-in patient account. `200 { "message": "Your account has been deleted." }`. `422` on `password` if it is missing or wrong. `403` for staff accounts (an administrator closes them). Limited to 6 tries a minute. |
+
+After a successful call every token of the account is revoked: discard the stored token and show the
+sign-in screen. Name, email, password, profile, photo and notifications are erased and upcoming
+appointments are cancelled. Medical records, prescriptions, lab reports, vaccinations and past
+appointments are kept, no longer linked to a name, because the clinic must keep them by law. The
+email address can be registered again.
+
+`POST /admin/users/{user}/activate` returns `409` for an account its owner deleted.
+
+### Public links and app logo
+
+No sign-in needed:
+
+| What | URL |
+|---|---|
+| Delete account page | `https://ehr.bestdiagnostic.com.bd/delete-account` |
+| Terms & Conditions | `https://ehr.bestdiagnostic.com.bd/terms` |
+| Privacy Policy | `https://ehr.bestdiagnostic.com.bd/privacy-policy` |
+| App logo, 512 × 512 PNG | `https://ehr.bestdiagnostic.com.bd/api/v1/site/app-logo` (new endpoint `GET /site/app-logo`; `404` until a logo is uploaded in Settings) |
+
 ## 2026-12-10
 
 No breaking changes. Every change adds something; existing patient, doctor, pharmacy and lab

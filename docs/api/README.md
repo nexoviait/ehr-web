@@ -87,6 +87,21 @@ Authorization: Bearer …
 New passwords need **at least 8 characters with letters and numbers**. In production they are also
 checked against known breached passwords.
 
+### Deleting an account (app-store requirement)
+
+`DELETE /account { password }` permanently deletes the signed-in **patient** account and returns
+`200 { message }`. Then discard the token and go to the sign-in screen.
+
+- `422` on `password`: missing or wrong password.
+- `403`: a staff account (doctor, pharmacy, lab, admin). An administrator closes those.
+- Erased at once: name, email, password, profile, photo, notifications, every token. Upcoming
+  appointments are cancelled. The email can be registered again.
+- Kept, no longer linked to a name: medical records, prescriptions, lab reports, vaccinations and past
+  appointments, which the clinic must keep by law.
+
+Public pages for store listings (no sign-in): `/delete-account`, `/terms`, `/privacy-policy`, and the
+app logo as a 512 × 512 PNG at `GET /api/v1/site/app-logo`.
+
 ### Session cookie (the web app only)
 
 `GET /sanctum/csrf-cookie`, then `POST /api/v1/auth/login { email, password, remember }`. After that,
@@ -223,6 +238,7 @@ Generated from `openapi.json`. See `/docs/api` for parameters, request bodies an
 
 | Method | Path | What it does |
 |---|---|---|
+| `DELETE` | `/account` | Permanently delete the signed-in account (patients only) |
 | `PUT` | `/doctors/{doctor}/profile` | PUT /doctors/{doctor}/profile — an administrator (or the doctor) edits it |
 | `GET` | `/notifications` | The caller's notifications, newest first; ?unread=1 for unread only. meta.unread is the badge count |
 | `POST` | `/notifications/read-all` | Mark every notification as read |
@@ -245,6 +261,7 @@ Generated from `openapi.json`. See `/docs/api` for parameters, request bodies an
 | `GET` | `/drug-products` | Search the Bangladesh drug database by brand or generic name (clinical staff) |
 | `GET` | `/health` | Service health check *(public)* |
 | `GET` | `/site` | Public branding and page text (name, logo, help desk, sign-in text). No sign-in needed *(public)* |
+| `GET` | `/site/app-logo` | The app logo as a 512 × 512 PNG (store listings, app icon). No sign-in needed *(public)* |
 | `GET` | `/site/{kind}` | The uploaded logo or favicon image. No sign-in needed *(public)* |
 
 ### Doctors

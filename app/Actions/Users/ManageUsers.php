@@ -112,6 +112,10 @@ class ManageUsers
 
     public function activate(User $user): User
     {
+        if ($user->deleted_at !== null) {
+            throw new ConflictHttpException('This account was deleted by its owner and cannot be reactivated.');
+        }
+
         $user->forceFill(['disabled_at' => null])->save();
         Audit::record('UPDATE', $user);
 

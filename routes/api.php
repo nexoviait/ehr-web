@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AccountController;
 use App\Http\Controllers\Api\V1\Admin\AuditLogController;
 use App\Http\Controllers\Api\V1\Admin\CareAssignmentController;
 use App\Http\Controllers\Api\V1\Admin\DoctorController as AdminDoctorController;
@@ -67,6 +68,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
 
     // Public branding and page text (the sign-in page shows them before anyone signs in).
     Route::get('site', [SiteController::class, 'show'])->name('site.show');
+    Route::get('site/app-logo', [SiteController::class, 'appLogo'])->name('site.app-logo');
     Route::get('site/{kind}', [SiteController::class, 'asset'])->whereIn('kind', ['logo', 'favicon'])->name('site.asset');
 
     // ------------------------------------------------------------ Guests
@@ -83,6 +85,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::post('auth/logout', [SessionController::class, 'destroy'])->name('auth.logout');
         Route::put('auth/password', PasswordController::class)->middleware('throttle:6,1')->name('auth.password');
         Route::get('me', MeController::class)->name('me');
+        Route::delete('account', [AccountController::class, 'destroy'])->middleware('throttle:6,1')->name('account.destroy');
         Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
         Route::post('notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
         Route::post('notifications/{id}/read', [NotificationController::class, 'read'])->whereUuid('id')->name('notifications.read');

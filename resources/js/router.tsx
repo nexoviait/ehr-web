@@ -91,6 +91,10 @@ export const router = createBrowserRouter([
       { path: "/register", element: <AuthPage initialMode="signup" /> },
       { path: "/forgot-password", element: <ForgotPassword /> },
       { path: "/reset-password", element: <ResetPassword /> },
+      // Public pages (app-store listing links): no sign-in needed.
+      { path: "/terms", element: page(() => import("@/pages/public/Terms")) },
+      { path: "/privacy-policy", element: page(() => import("@/pages/public/PrivacyPolicy")) },
+      { path: "/delete-account", element: page(() => import("@/pages/public/DeleteAccount")) },
       {
         path: "/patient",
         element: <PortalLayout role="patient" adminNav={adminGroups} nav={nav.patient} />,

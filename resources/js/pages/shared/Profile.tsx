@@ -2,7 +2,9 @@ import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent,
 import { AxiosError } from "axios";
 import { AlertTriangle, CalendarClock, Camera, KeyRound, CheckCircle2, HeartPulse, Phone, ShieldCheck, Stethoscope, Trash2, User as UserIcon, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
+import { useSearchParams } from "react-router-dom";
 import { useAuth, useUser } from "@/auth/AuthProvider";
+import { DeleteAccountForm } from "@/components/delete-account";
 import { Card, PageHeader, PrimaryButton, Spinner } from "@/components/app-ui";
 import { ChangePasswordForm } from "@/components/change-password";
 import { DatePicker } from "@/components/date-picker";
@@ -25,7 +27,7 @@ const TABS: { key: Tab; label: string; short: string; icon: LucideIcon }[] = [
   { key: "professional", label: "Professional", short: "Professional", icon: Stethoscope },
   { key: "schedule", label: "Schedule", short: "Schedule", icon: CalendarClock },
   { key: "staff", label: "Staff access", short: "Staff", icon: ShieldCheck },
-  { key: "security", label: "Password", short: "Password", icon: KeyRound },
+  { key: "security", label: "Security", short: "Security", icon: KeyRound },
 ];
 
 const BLOOD_GROUPS = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
@@ -51,7 +53,9 @@ export default function ProfilePage() {
   const user = useUser();
   const { refresh } = useAuth();
   const save = useUpdateProfile();
-  const [tab, setTab] = useState<Tab>("personal");
+  // ?tab=security opens a tab directly (the public delete-account page links there).
+  const [params] = useSearchParams();
+  const [tab, setTab] = useState<Tab>(() => (TABS.some((t) => t.key === params.get("tab")) ? (params.get("tab") as Tab) : "personal"));
   const tabs = TABS.filter((t) => !(t.key === "professional" || t.key === "schedule") || user.roles.includes("doctor"));
   const initial = useMemo(() => toForm(user.name, user.profile), [user]);
   const [form, setForm] = useState<Form>(initial);
@@ -170,7 +174,11 @@ export default function ProfilePage() {
         </div>
 
         {tab === "security" ? (
-          <ChangePasswordForm />
+          <>
+            <ChangePasswordForm />
+            {/* Staff accounts are closed by an administrator, so only patients see this. */}
+            {user.roles.every((r) => r === "patient") && <DeleteAccountForm />}
+          </>
         ) : tab === "professional" ? (
           <ProfessionalForm />
         ) : tab === "schedule" ? (
